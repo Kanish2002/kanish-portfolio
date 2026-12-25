@@ -1,0 +1,145 @@
+{
+  "heading": "Travel through my work",
+  "intro": "Scroll or drag to roll the marble along the ridge. Each stop is a place I have worked.",
+  "jobs": [
+    {
+      "show": true,
+      "id": "m2p",
+      "company": "M2P Fintech",
+      "logo": "/logos/m2p.webp",
+      "role": "SDE 2",
+      "start": "2026-12-21",
+      "end": "",
+      "location": "",
+      "say": "I've just joined M2P Fintech as an SDE 2, working with credit cards.",
+      "summary": "Working with credit cards as a Software Development Engineer 2.",
+      "impact": "",
+      "tags": [
+        "Credit Cards",
+        "FinTech"
+      ],
+      "steps": [],
+      "outfit": "blazer"
+    },
+    {
+      "show": true,
+      "id": "symphozen",
+      "company": "Symphozen Labs",
+      "logo": "/logos/symphozen.webp",
+      "role": "Consultant System Architect (Freelance)",
+      "start": "2026-08-01",
+      "end": "",
+      "location": "Salem",
+      "say": "I freelance for Symphozen Labs as a consultant system architect.",
+      "summary": "Freelance system architecture consulting.",
+      "impact": "",
+      "tags": [],
+      "steps": [],
+      "outfit": "black"
+    },
+    {
+      "show": true,
+      "id": "barq",
+      "company": "Barq Technology Lab",
+      "logo": "/logos/barq.webp",
+      "role": "SDE 1",
+      "start": "2026-04-01",
+      "end": "2026-07-31",
+      "location": "Bengaluru",
+      "say": "At Barq I worked on a digital wallet: cash-in, cash-out, P2P transfers, refunds and rollbacks.",
+      "summary": "Worked across wallet, payments, accounting and settlement services for a digital wallet, including cash-in, cash-out, P2P transfers, refunds and rollbacks. Built backend APIs and Retool apps for the finance and operations teams.",
+      "impact": "Transactional consistency across wallet services",
+      "tags": [
+        "Java",
+        "Spring Boot",
+        "Kafka",
+        "Core Banking",
+        "Retool"
+      ],
+      "steps": [],
+      "outfit": "navy"
+    },
+    {
+      "show": true,
+      "id": "zentropy",
+      "company": "Zentropy Technologies",
+      "logo": "/logos/zentropy.webp",
+      "role": "Intern to Senior Member Technical",
+      "start": "2022-11-01",
+      "end": "2026-02-28",
+      "location": "Chennai",
+      "say": "I went from intern to senior here, building low-latency order systems for NSE and BSE.",
+      "summary": "",
+      "impact": "35–50% lower API latency, ~600 ticks/sec ingestion",
+      "tags": [
+        "Java",
+        "Kotlin",
+        "Kafka",
+        "Redis",
+        "Neo4j",
+        "PostgreSQL",
+        "AWS",
+        "Docker"
+      ],
+      "steps": [
+        {
+          "role": "Senior Member Technical",
+          "period": "Apr 2025 — Feb 2026",
+          "text": "Engineered a low-latency NSE/BSE Order Management System, modeled conditional order graphs in Neo4j, and contributed to HLD/LLD and mentoring."
+        },
+        {
+          "role": "Member Technical",
+          "period": "May 2023 — Mar 2025",
+          "text": "Built paper-broker and market-data services, sustaining around 600 ticks per second with Kafka-based retry and backpressure handling."
+        },
+        {
+          "role": "Software Engineering Intern",
+          "period": "Nov 2022 — Apr 2023",
+          "text": "Supported Spring Boot services, internal trading tools, production debugging, PostgreSQL migrations and Linux deployments before converting to full-time."
+        }
+      ],
+      "outfit": "plaid"
+    },
+    {
+      "show": true,
+      "id": "sona",
+      "company": "Sona College of Technology",
+      "logo": "/logos/sona.webp",
+      "role": "Research Intern",
+      "start": "2020-12-01",
+      "end": "2023-04-30",
+      "location": "Salem",
+      "say": "In college I built an AR sandbox with a Kinect camera. It inspired the terrain behind me!",
+      "summary": "Built an augmented reality sandbox with Azure Kinect DK, Python and OpenCV: real-time depth sensing, motion tracking and interactive terrain visualization.",
+      "impact": "Led to a published research paper",
+      "tags": [
+        "Azure Kinect DK",
+        "Python",
+        "OpenCV",
+        "Computer Vision"
+      ],
+      "steps": [],
+      "outfit": "hoodie"
+    },
+    {
+      "show": true,
+      "id": "vee",
+      "company": "Vee Technologies",
+      "logo": "/logos/vee.webp",
+      "role": "Intern",
+      "start": "2021-03-01",
+      "end": "2021-06-30",
+      "location": "Salem",
+      "say": "My first internship: I worked on a code editor that runs in your browser.",
+      "summary": "Contributed to a browser-based code editor and simulator supporting HTML, CSS, JavaScript and React, with a focus on debugging, usability and platform stability.",
+      "impact": "",
+      "tags": [
+        "React",
+        "JavaScript",
+        "HTML / CSS"
+      ],
+      "steps": [],
+      "outfit": "olive"
+    }
+  ]
+}

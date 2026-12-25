@@ -1,0 +1,9 @@
+{
+  "heading": "Before order books, I mapped sand",
+  "text": "I spent two and a half years working with raw depth data from the Azure Kinect DK, processing 3D points in real time with Python, pyKinectAzure and OpenCV. It taught me the habits I still use for low-latency systems: minimize allocations, stream continuously, and respect hardware caches.",
+  "paper": "Augmented Reality Sandbox With Play Based Learning For Preschool Children",
+  "paperUrl": "",
+  "image": "",
+  "imageAlt": "",
+  "video": ""
+}

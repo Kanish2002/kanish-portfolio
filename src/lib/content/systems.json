@@ -1,0 +1,80 @@
+{
+  "heading": "Choose a system, inspect the decisions",
+  "intro": "Two financial domains, the path a request takes through each, and the engineering choices along the way.",
+  "domains": [
+    {
+      "name": "Trading platform",
+      "scope": "Production and project experience",
+      "title": "Low-latency order lifecycle",
+      "summary": "Preserve event order, absorb feed bursts, and keep broker state consistent from placement through execution.",
+      "nodes": [
+        {
+          "name": "Market feed",
+          "detail": "WebSocket ticks"
+        },
+        {
+          "name": "Kafka",
+          "detail": "Keyed events"
+        },
+        {
+          "name": "OMS",
+          "detail": "Order lifecycle"
+        },
+        {
+          "name": "Broker adapter",
+          "detail": "Execution updates"
+        }
+      ],
+      "risk": {
+        "title": "Out-of-order events",
+        "text": "Partition related events by account and serialize state transitions."
+      },
+      "choice": {
+        "title": "Backpressure and retry",
+        "text": "Control bursts without losing lifecycle updates or overwhelming consumers."
+      },
+      "control": {
+        "title": "Idempotent updates",
+        "text": "Use stable keys and reconciliation to make retries safe."
+      },
+      "evidence": "NSE/BSE OMS, paper broker, and approximately 600 market ticks/sec ingestion."
+    },
+    {
+      "name": "Digital wallet",
+      "scope": "Production experience at Barq",
+      "title": "Transaction integrity across services",
+      "summary": "Coordinate payment, wallet, accounting and settlement states while keeping refunds and rollbacks traceable.",
+      "nodes": [
+        {
+          "name": "Payment API",
+          "detail": "Cash-in / P2P"
+        },
+        {
+          "name": "Wallet",
+          "detail": "Debit or credit"
+        },
+        {
+          "name": "Accounting",
+          "detail": "Ledger entry"
+        },
+        {
+          "name": "Settlement",
+          "detail": "Reconcile funds"
+        }
+      ],
+      "risk": {
+        "title": "Partial completion",
+        "text": "A downstream failure can leave wallet and accounting states misaligned."
+      },
+      "choice": {
+        "title": "Compensating flow",
+        "text": "Model refund and rollback paths as first-class business transitions."
+      },
+      "control": {
+        "title": "Maker-checker",
+        "text": "Separate adjustment initiation and approval with an audit trail."
+      },
+      "evidence": "Cash-in, cash-out, P2P, refunds, rollbacks, accounting APIs, and Retool operations workflows."
+    }
+  ]
+}

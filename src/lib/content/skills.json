@@ -1,0 +1,11 @@
+{
+  "heading": "What I work with",
+  "groups": [
+    { "name": "Languages", "items": ["Java (8/11/17/21)", "Kotlin", "Python", "C", "C++", "SQL / Cypher"] },
+    { "name": "Distributed systems", "items": ["Apache Kafka", "Kafka Streams", "RabbitMQ", "Event-driven architecture", "Low-latency ring buffers", "Idempotency filters"] },
+    { "name": "Backend", "items": ["Spring Boot", "Spring WebFlux", "Spring Security", "Spring Data JPA", "Spring AI", "gRPC / Protobuf"] },
+    { "name": "Data stores", "items": ["PostgreSQL", "Redis (cluster and locks)", "Neo4j", "RocksDB", "pgvector", "Flyway"] },
+    { "name": "Cloud and DevOps", "items": ["Docker", "Kubernetes", "AWS (EC2, S3, Lambda)", "DigitalOcean", "Gradle and Maven", "Linux / Bash"] },
+    { "name": "AI and hardening", "items": ["RAG pipelines", "Spring AI integration", "Prompt engineering", "Vulnerability analysis", "Backpressure guarding", "Disruptor pattern"] }
+  ]
+}

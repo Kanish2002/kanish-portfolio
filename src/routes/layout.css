@@ -1,6 +1,3 @@
-@import 'tailwindcss';
-@config '../../tailwind.config.cjs';
-@source '../lib/data/terminal.html';
 
 :root,
 :root[data-theme='emerald'] {
@@ -63,7 +60,62 @@
   --error: 186 26 26; --error-container: 255 218 214; --on-error: 255 255 255; --on-error-container: 65 0 2; --inverse-surface: 57 43 50; --inverse-on-surface: 255 240 247; --shadow: 66 30 48;
 }
 
-:root { font-family: 'Plus Jakarta Sans', sans-serif; background: rgb(var(--surface)); color: rgb(var(--on-surface)); }
-*,*::before,*::after { box-sizing: border-box; }
-body { margin:0; min-width:320px; }
-a { color:inherit; text-decoration:none; }
+/* Arial, sized to match the real font, so nothing shifts in the moment before it arrives. */
+@font-face { font-family: 'Jakarta Stand-in'; src: local('Arial'); font-weight: 400 500; size-adjust: 104.6%; ascent-override: 99.4%; descent-override: 21%; line-gap-override: 0%; }
+@font-face { font-family: 'Jakarta Stand-in'; src: local('Arial Bold'), local('Arial-BoldMT'); font-weight: 600 700; size-adjust: 100.7%; ascent-override: 103.3%; descent-override: 21.9%; line-gap-override: 0%; }
+@font-face { font-family: 'Jakarta Stand-in'; src: local('Arial Bold'), local('Arial-BoldMT'); font-weight: 800; size-adjust: 94.9%; ascent-override: 109.6%; descent-override: 23.2%; line-gap-override: 0%; }
+
+:root { --ask: 255 107 107; }
+:root[data-theme='arctic'], :root[data-theme='rose'] { --ask: var(--error); }
+
+:root {
+  --sans: 'Plus Jakarta Sans Variable', 'Jakarta Stand-in', system-ui, sans-serif;
+  --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --nav: 4rem;
+  --page: 80rem;
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+  --section: clamp(5rem, 11vw, 9.5rem);
+  scroll-padding-top: var(--nav);
+  font-family: var(--sans);
+  background: rgb(var(--surface));
+  color: rgb(var(--on-surface));
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; background: rgb(var(--surface)); -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+img, video { max-width: 100%; height: auto; }
+h2, h3 { margin: 0; font-weight: 700; letter-spacing: -0.03em; color: rgb(var(--primary)); text-wrap: balance; }
+h2 { max-width: 18ch; font-size: clamp(2.25rem, 5.2vw, 4.25rem); line-height: 1.04; letter-spacing: -0.04em; }
+.lede { max-width: 38rem; margin: 1.1rem 0 clamp(2rem, 4vw, 3.5rem); font-size: 1.125rem; line-height: 1.6; color: rgb(var(--on-surface-variant)); }
+:focus-visible { outline: 3px solid rgb(var(--accent)); outline-offset: 3px; border-radius: 3px; }
+::selection { background: rgb(var(--accent)); color: rgb(var(--on-accent)); }
+.wrap { width: 100%; max-width: var(--page); margin-inline: auto; padding-inline: var(--gutter); }
+/* Light on polished surfaces: a pool follows the pointer, and a band sweeps across on arrival and hover. */
+.shine { position: relative; isolation: isolate; overflow: clip; transition: border-color 0.35s, box-shadow 0.35s, transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.shine::before, .shine::after { content: ''; position: absolute; z-index: 2; pointer-events: none; }
+.shine::before { inset: 0; background: radial-gradient(22rem circle at var(--shine-x, 50%) var(--shine-y, 0%), rgb(var(--accent) / 0.2), transparent 70%); opacity: 0; transition: opacity 0.3s; }
+.shine::after { inset: -30% auto -30% 0; width: max(9rem, 26%); background: linear-gradient(90deg, transparent, rgb(var(--accent) / 0.08), rgb(var(--primary) / 0.24), rgb(var(--accent) / 0.14), transparent); transform: translateX(-160%) skewX(-19deg); }
+.shine.lit::after { animation: sweep 1.3s 0.25s ease-out; }
+@media (hover: hover) {
+  .shine:hover { border-color: rgb(var(--accent) / 0.65); box-shadow: 0 22px 52px rgb(var(--shadow) / 0.32), 0 0 38px rgb(var(--accent) / 0.17); }
+  .shine:hover::before { opacity: 1; }
+  .shine:hover::after { animation: sweep-again 0.95s ease-out; }
+}
+@keyframes sweep { to { transform: translateX(900%) skewX(-19deg); } }
+@keyframes sweep-again { to { transform: translateX(900%) skewX(-19deg); } }
+.panel { border: 1px solid rgb(var(--outline-variant)); border-radius: 1.1rem; background: rgb(var(--surface-low)); }
+/* Headline numbers catch the same light as they scroll through the view. */
+.glint { background: linear-gradient(105deg, rgb(var(--accent)) 40%, rgb(var(--primary)) 50%, rgb(var(--accent)) 60%) 100% 0 / 300% 100%; background-clip: text; -webkit-text-fill-color: transparent; animation: glint 6s ease-in-out infinite paused; }
+.seen .glint { animation-play-state: running; }
+@keyframes glint { 0% { background-position: 100% 0; } 30%, 100% { background-position: 0 0; } }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0 1.4rem; border: 1px solid rgb(var(--accent)); border-radius: 0.5rem; background: rgb(var(--accent)); color: rgb(var(--on-accent)); font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color 0.2s, border-color 0.2s; }
+.button:hover { background: rgb(var(--primary-fixed-dim)); }
+.button.quiet { background: rgb(var(--surface) / 0.7); border-color: rgb(var(--outline)); color: rgb(var(--primary)); }
+.button.quiet:hover { border-color: rgb(var(--accent)); }
+.button.small { min-height: 2.5rem; padding-inline: 1rem; font-size: 0.9375rem; }
+@media (prefers-reduced-motion: reduce) {
+  :root { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
+  .shine::after, .glint { animation: none !important; }
+  .glint { -webkit-text-fill-color: rgb(var(--accent)); }
+}
