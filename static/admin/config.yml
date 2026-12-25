@@ -1,0 +1,618 @@
+# Private editor settings. Sign-in is GitHub. The button goes through api/auth.js, which lets in only the owner's
+# account; a token works only for accounts with write access to the repo.
+backend:
+  name: github
+  repo: Kanish2002/kanish-portfolio
+  branch: main
+  auth_methods: [oauth, token]
+  base_url: https://kanish-s-portfolio.vercel.app
+  auth_endpoint: api/auth
+media_folder: static/uploads
+public_folder: /uploads
+site_url: https://kanish-s-portfolio.vercel.app
+logo:
+  src: /admin/logo.svg
+output:
+  json:
+    indent_style: space
+    indent_size: 2
+collections:
+  - name: content
+    label: Portfolio
+    files:
+      - name: settings
+        label: "Switches and defaults"
+        file: src/lib/content/settings.json
+        format: json
+        fields:
+          - name: look
+            label: "Defaults"
+            widget: object
+            fields:
+              - name: theme
+                label: "Default colour theme"
+                widget: select
+                options: [emerald, ocean, violet, ember, arctic, rose]
+                default: emerald
+              - name: themePicker
+                label: "Visitors can change the theme"
+                widget: boolean
+                default: true
+                required: false
+              - name: outfit
+                label: "Default outfit of the corner character"
+                widget: select
+                options: [plaid, navy, black, white, hoodie, olive, blazer]
+                default: plaid
+              - name: portrait
+                label: "Outfit in the last section"
+                widget: select
+                options: [plaid, navy, black, white, hoodie, olive, blazer]
+                default: navy
+          - name: show
+            label: "Show or hide"
+            widget: object
+            fields:
+              - name: terrain
+                label: "3D land on the opening screen"
+                widget: boolean
+                default: true
+                required: false
+              - name: character
+                label: "Corner character"
+                widget: boolean
+                default: true
+                required: false
+              - name: market
+                label: "Move the market (chart and order book)"
+                widget: boolean
+                default: true
+                required: false
+              - name: statement
+                label: "Large statement"
+                widget: boolean
+                default: true
+                required: false
+              - name: metrics
+                label: "Headline numbers"
+                widget: boolean
+                default: true
+                required: false
+              - name: experience
+                label: "Experience"
+                widget: boolean
+                default: true
+                required: false
+                hint: "Each job also has its own switch under Experience."
+              - name: journey
+                label: "Experience as a 3D journey"
+                widget: boolean
+                default: true
+                required: false
+                hint: "Off shows the same jobs as a plain list."
+              - name: results
+                label: "Results"
+                widget: boolean
+                default: true
+                required: false
+              - name: systems
+                label: "Systems"
+                widget: boolean
+                default: true
+                required: false
+              - name: projects
+                label: "Projects"
+                widget: boolean
+                default: true
+                required: false
+                hint: "Each project also has its own switch under Projects."
+              - name: liveProjects
+                label: "Run projects live inside the page"
+                widget: boolean
+                default: true
+                required: false
+                hint: "Off shows pictures that open the project in a new tab."
+              - name: research
+                label: "Research"
+                widget: boolean
+                default: true
+                required: false
+              - name: skills
+                label: "Skills"
+                widget: boolean
+                default: true
+                required: false
+              - name: recognition
+                label: "Recognition"
+                widget: boolean
+                default: true
+                required: false
+              - name: cube
+                label: "Rubik's cube beside Recognition"
+                widget: boolean
+                default: true
+                required: false
+              - name: form
+                label: "Message form at the end"
+                widget: boolean
+                default: true
+                required: false
+                hint: "Off leaves only your email address."
+      - name: site
+        label: "Intro, numbers, contact and résumé"
+        file: src/lib/content/site.json
+        format: json
+        fields:
+          - name: seo
+            label: "Search result"
+            widget: object
+            fields:
+              - name: title
+                label: "Title"
+                widget: string
+              - name: description
+                label: "Description"
+                widget: text
+          - name: name
+            label: "Name"
+            widget: string
+          - name: email
+            label: "Email"
+            widget: string
+          - name: resume
+            label: "Résumé PDF"
+            widget: file
+          - name: links
+            label: "Profile links"
+            widget: list
+            hint: "Instagram, LinkedIn and GitHub show as icons at the top of the page. Any other link goes in the footer."
+            label_singular: link
+            collapsed: true
+            summary: "{{label}}"
+            fields:
+              - name: show
+                label: "Show on the site"
+                widget: boolean
+                default: true
+                required: false
+              - name: label
+                label: "Label"
+                widget: string
+              - name: url
+                label: "Link"
+                widget: string
+          - name: hero
+            label: "Hero"
+            widget: object
+            fields:
+              - name: location
+                label: "Location"
+                widget: string
+                required: false
+              - name: role
+                label: "Role"
+                widget: string
+              - name: intro
+                label: "Intro"
+                widget: text
+              - name: caption
+                label: "Terrain caption"
+                widget: text
+          - name: guide
+            label: "What the corner character says"
+            widget: object
+            collapsed: true
+            fields:
+              - name: top
+                label: "Landing"
+                widget: string
+              - name: market
+                label: "Chart"
+                widget: string
+              - name: experience
+                label: "Start of the journey"
+                widget: string
+              - name: results
+                label: "Results"
+                widget: string
+              - name: systems
+                label: "Systems"
+                widget: string
+              - name: projects
+                label: "Projects"
+                widget: string
+              - name: research
+                label: "Research"
+                widget: string
+              - name: recognition
+                label: "Recognition"
+                widget: string
+              - name: contact
+                label: "Contact"
+                widget: string
+          - name: metrics
+            label: "Headline numbers"
+            widget: list
+            label_singular: number
+            collapsed: true
+            summary: "{{label}}"
+            fields:
+              - name: show
+                label: "Show on the site"
+                widget: boolean
+                default: true
+                required: false
+              - name: value
+                label: "Value"
+                widget: string
+              - name: label
+                label: "Label"
+                widget: string
+              - name: detail
+                label: "Small detail"
+                widget: string
+          - name: statement
+            label: "Large statement"
+            widget: text
+          - name: contact
+            label: "Contact"
+            widget: object
+            fields:
+              - name: heading
+                label: "Heading"
+                widget: string
+              - name: text
+                label: "Text"
+                widget: text
+              - name: form
+                label: "Where the message form sends"
+                widget: string
+                required: false
+                hint: "Leave as it is to get messages by email through FormSubmit. {email} is replaced by your address above. If empty, the form opens the visitor's own email app."
+          - name: footer
+            label: "Footer"
+            widget: text
+      - name: experience
+        label: "Experience"
+        file: src/lib/content/experience.json
+        format: json
+        fields:
+          - name: heading
+            label: "Heading"
+            widget: string
+          - name: intro
+            label: "Intro"
+            widget: text
+          - name: jobs
+            label: "Jobs"
+            widget: list
+            label_singular: job
+            collapsed: true
+            summary: "{{company}}"
+            fields:
+              - name: show
+                label: "Show on the site"
+                widget: boolean
+                default: true
+                required: false
+              - name: id
+                label: "Short id (no spaces, keep it fixed)"
+                widget: string
+              - name: company
+                label: "Company"
+                widget: string
+              - name: logo
+                label: "Company logo"
+                widget: image
+                required: false
+              - name: role
+                label: "Role"
+                widget: string
+              - name: start
+                label: "First day"
+                widget: datetime
+                type: date
+                hint: "The page works out the dates and the time spent there."
+              - name: end
+                label: "Last day"
+                widget: datetime
+                type: date
+                required: false
+                hint: "Leave empty while you work there. The page then counts years, months and days."
+              - name: location
+                label: "Location"
+                widget: string
+                required: false
+              - name: outfit
+                label: "What the character wears"
+                widget: select
+                options: [plaid, navy, black, white, hoodie, olive, blazer]
+                required: false
+              - name: say
+                label: "What the character says"
+                widget: text
+                required: false
+              - name: summary
+                label: "Summary"
+                widget: text
+                required: false
+              - name: impact
+                label: "Highlighted result"
+                widget: string
+                required: false
+              - name: tags
+                label: "Technologies"
+                widget: list
+                required: false
+                label_singular: technology
+              - name: steps
+                label: "Promotions inside this company"
+                widget: list
+                required: false
+                label_singular: promotion
+                collapsed: true
+                summary: "{{role}}"
+                fields:
+                  - name: role
+                    label: "Role"
+                    widget: string
+                  - name: period
+                    label: "Dates shown"
+                    widget: string
+                  - name: text
+                    label: "Text"
+                    widget: text
+      - name: cases
+        label: "Results"
+        file: src/lib/content/cases.json
+        format: json
+        fields:
+          - name: heading
+            label: "Heading"
+            widget: string
+          - name: intro
+            label: "Intro"
+            widget: text
+          - name: items
+            label: "Items"
+            widget: list
+            label_singular: item
+            collapsed: true
+            summary: "{{title}}"
+            fields:
+              - name: show
+                label: "Show on the site"
+                widget: boolean
+                default: true
+                required: false
+              - name: title
+                label: "Title"
+                widget: string
+              - name: result
+                label: "Big number"
+                widget: string
+              - name: resultLabel
+                label: "Label under the big number"
+                widget: string
+              - name: problem
+                label: "Problem"
+                widget: text
+              - name: decision
+                label: "Decision"
+                widget: text
+              - name: outcome
+                label: "Outcome"
+                widget: text
+      - name: systems
+        label: "Systems"
+        file: src/lib/content/systems.json
+        format: json
+        fields:
+          - name: heading
+            label: "Heading"
+            widget: string
+          - name: intro
+            label: "Intro"
+            widget: text
+          - name: domains
+            label: "Domains"
+            widget: list
+            label_singular: domain
+            collapsed: true
+            summary: "{{name}}"
+            fields:
+              - name: name
+                label: "Name"
+                widget: string
+              - name: scope
+                label: "Scope"
+                widget: string
+              - name: title
+                label: "Title"
+                widget: string
+              - name: summary
+                label: "Summary"
+                widget: text
+                required: false
+              - name: nodes
+                label: "Path steps"
+                widget: list
+                label_singular: step
+                collapsed: true
+                summary: "{{name}}"
+                fields:
+                  - name: name
+                    label: "Name"
+                    widget: string
+                  - name: detail
+                    label: "Small detail"
+                    widget: string
+              - name: risk
+                label: "Risk"
+                widget: object
+                fields:
+                  - name: title
+                    label: "Title"
+                    widget: string
+                  - name: text
+                    label: "Text"
+                    widget: text
+              - name: choice
+                label: "Choice"
+                widget: object
+                fields:
+                  - name: title
+                    label: "Title"
+                    widget: string
+                  - name: text
+                    label: "Text"
+                    widget: text
+              - name: control
+                label: "Control"
+                widget: object
+                fields:
+                  - name: title
+                    label: "Title"
+                    widget: string
+                  - name: text
+                    label: "Text"
+                    widget: text
+              - name: evidence
+                label: "Evidence"
+                widget: text
+      - name: projects
+        label: "Projects"
+        file: src/lib/content/projects.json
+        format: json
+        fields:
+          - name: heading
+            label: "Heading"
+            widget: string
+          - name: intro
+            label: "Intro"
+            widget: text
+          - name: items
+            label: "Items"
+            widget: list
+            label_singular: item
+            collapsed: true
+            summary: "{{name}}"
+            fields:
+              - name: show
+                label: "Show on the site"
+                widget: boolean
+                default: true
+                required: false
+              - name: name
+                label: "Name"
+                widget: string
+              - name: kind
+                label: "Type"
+                widget: string
+              - name: text
+                label: "Text"
+                widget: text
+              - name: image
+                label: "Image"
+                widget: image
+                required: false
+              - name: tags
+                label: "Technologies"
+                widget: list
+                required: false
+                label_singular: technology
+              - name: live
+                label: "Live link"
+                widget: string
+                required: false
+              - name: source
+                label: "Source code link"
+                widget: string
+                required: false
+              - name: embed
+                label: "Run live inside the page"
+                widget: boolean
+                required: false
+                hint: "Only works if the project's own site allows embedding."
+      - name: research
+        label: "Research"
+        file: src/lib/content/research.json
+        format: json
+        fields:
+          - name: heading
+            label: "Heading"
+            widget: string
+          - name: text
+            label: "Text"
+            widget: text
+          - name: paper
+            label: "Paper"
+            widget: string
+            required: false
+          - name: paperUrl
+            label: "Paper link"
+            widget: string
+            required: false
+          - name: image
+            label: "Image"
+            widget: image
+            required: false
+          - name: imageAlt
+            label: "Image description"
+            widget: string
+            required: false
+          - name: video
+            label: "Video"
+            widget: file
+            required: false
+      - name: skills
+        label: "Skills"
+        file: src/lib/content/skills.json
+        format: json
+        fields:
+          - name: heading
+            label: "Heading"
+            widget: string
+          - name: groups
+            label: "Groups"
+            widget: list
+            label_singular: group
+            collapsed: true
+            summary: "{{name}}"
+            fields:
+              - name: name
+                label: "Name"
+                widget: string
+              - name: items
+                label: "Items"
+                widget: list
+                label_singular: item
+      - name: awards
+        label: "Recognition"
+        file: src/lib/content/awards.json
+        format: json
+        fields:
+          - name: heading
+            label: "Heading"
+            widget: string
+          - name: items
+            label: "Items"
+            widget: list
+            label_singular: item
+            collapsed: true
+            summary: "{{name}}"
+            fields:
+              - name: show
+                label: "Show on the site"
+                widget: boolean
+                default: true
+                required: false
+              - name: name
+                label: "Name"
+                widget: string
+              - name: by
+                label: "Given by"
+                widget: string
+              - name: text
+                label: "Text"
+                widget: text

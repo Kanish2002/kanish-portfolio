@@ -1,0 +1,88 @@
+{
+  "heading": "Try my projects right here",
+  "intro": "Pick one and use it without leaving this page. Fourway Chess and CineVault open in their own tab.",
+  "items": [
+    {
+      "show": true,
+      "name": "JVM Lens",
+      "kind": "Java execution visualizer",
+      "text": "A step-by-step Java execution visualizer for exploring stack frames, heap objects and references while code runs.",
+      "image": "/projects/jvm-lens.webp",
+      "tags": [
+        "Java 21"
+      ],
+      "live": "https://jvm-lens.vercel.app/",
+      "source": "https://github.com/Kanish2002/jvm-lens",
+      "embed": true
+    },
+    {
+      "show": true,
+      "name": "FrameLab",
+      "kind": "Browser playground",
+      "text": "A browser playground for HTML, CSS, JavaScript, React and Angular with editable code and live previews.",
+      "image": "/projects/framelab.webp",
+      "tags": [
+        "JavaScript",
+        "React",
+        "Angular",
+        "Web Workers"
+      ],
+      "live": "https://js-frameworks-neon.vercel.app/",
+      "source": "https://github.com/Kanish2002/JS-Frameworks",
+      "embed": true
+    },
+    {
+      "show": true,
+      "name": "Wrong Way",
+      "kind": "Strategy game",
+      "text": "A wall-and-path strategy game for two. Reach the far side while building detours for your rival.",
+      "image": "/projects/wrongway.webp",
+      "tags": [
+        "TypeScript"
+      ],
+      "live": "https://wrongway-nine.vercel.app/",
+      "source": "https://github.com/Kanish2002/WrongWay",
+      "embed": true
+    },
+    {
+      "show": true,
+      "name": "Fourway Chess",
+      "kind": "Multiplayer game",
+      "text": "Four-player chess on a 160-square board, with online rooms, bots, local play and teams.",
+      "image": "/projects/fourway.webp",
+      "tags": [
+        "JavaScript"
+      ],
+      "live": "https://fourway-chess.vercel.app/",
+      "source": "https://github.com/Kanish2002/Fourway-chess",
+      "embed": false
+    },
+    {
+      "show": true,
+      "name": "CineVault",
+      "kind": "Personal film library",
+      "text": "Find, save and organize movies and series in a private, local-first collection with voice capture.",
+      "image": "/projects/cinevault.webp",
+      "tags": [
+        "TypeScript"
+      ],
+      "live": "https://cinevault-vert.vercel.app/",
+      "source": "https://github.com/Kanish2002/Cinevault",
+      "embed": false
+    },
+    {
+      "show": true,
+      "name": "Paper Trading Broker Core",
+      "kind": "Professional work",
+      "text": "Paper trading broker and exchange simulation for testing order lifecycle and strategy behavior.",
+      "image": "",
+      "tags": [
+        "Trading",
+        "Order lifecycle"
+      ],
+      "live": "",
+      "source": "",
+      "embed": false
+    }
+  ]
+}
