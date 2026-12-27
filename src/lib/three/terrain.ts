@@ -142,6 +142,7 @@ const surfaceShader = /* glsl */ `
 	uniform vec3 uBg, uBase, uLeft, uRight;
 	uniform vec3 uGlow; // x, z, strength
 	uniform float uFogNear, uFogFar, uSide, uSweep;
+	uniform float uDensity; // drawn pixels for each one on a page nobody has zoomed, so lines keep their width
 	varying vec3 vPos;
 	varying vec2 vSlope;
 	varying float vHeight;
@@ -157,7 +158,7 @@ const surfaceShader = /* glsl */ `
 	float squared(float x) { return x * x; }
 	float contour(float v, float grow, float width) {
 		float f = abs(fract(v - 0.5) - 0.5) / max(grow, 0.0001);
-		return 1.0 - smoothstep(width - 0.6, width + 0.6, f);
+		return 1.0 - smoothstep(width - 0.6 / uDensity, width + 0.6 / uDensity, f);
 	}
 	void main() {
 		#ifdef SMOOTH
@@ -179,8 +180,11 @@ const surfaceShader = /* glsl */ `
 			vec2 at = bandAt(height);
 			float level = at.x, span = grow * at.y;
 			vec3 land = project(level, span);
+			span *= uDensity;
 			vec3 tint = land * 1.6 + 0.12; // light on it keeps its colour
-			float grain = texture2D(uGrain, (vPos.xz + vec2(0.0, uFlow)) * 0.2).r;
+			// The finer grains only show up close; from further away they blur into an even tone.
+			vec2 spot = vPos.xz + vec2(0.0, uFlow);
+			float grain = texture2D(uGrain, spot * 0.2).r + 0.7 * (texture2D(uGrain, spot.yx * 0.6).r - 0.5);
 			vec3 c = land * mix(0.42 + light * 0.78, 0.8 + light * 0.26, paper) * (0.74 + 0.52 * grain);
 			float minor = contour(level * 2.0, span * 2.0, 0.6) * 0.3 * (1.0 - smoothstep(0.2, 0.5, span * 2.0));
 			float major = contour(level, span, 1.0) * (1.0 - smoothstep(0.12, 0.4, span));
@@ -190,6 +194,7 @@ const surfaceShader = /* glsl */ `
 			vec3 tint = mix(uLeft, uRight, smoothstep(-0.5, 0.5, vPos.x) * step(0.0, uSide));
 			float relief = clamp(height / 3.2, 0.0, 1.0);
 			vec3 c = mix(uBase, tint, 0.04 + relief * 0.26) * mix(0.45 + light * 0.75, 0.84 + light * 0.2, paper);
+			grow *= uDensity;
 			float minor = contour(height * 5.0, grow * 5.0, 0.7) * 0.42 * (1.0 - smoothstep(0.25, 0.6, grow * 5.0));
 			float major = contour(height, grow, 1.1) * 0.95 * (1.0 - smoothstep(0.08, 0.2, grow));
 			float line = max(minor, major) * smoothstep(0.02, 0.08, abs(height)) * smoothstep(0.02, 0.13, vFacing);
@@ -264,7 +269,7 @@ const makeUniforms = () => ({
 	uLand: { value: null as Texture | null }, uFine: { value: null as Texture | null }, uLandSize: { value: new Vector3(1, 1, 0) }, uRow: { value: 1 },
 	uBg: { value: new Color() }, uBase: { value: new Color() }, uLeft: { value: new Color() }, uRight: { value: new Color() },
 	uBands: { value: new Float32Array(BANDS * 3) }, uSums: { value: new Float32Array(BANDS * 3) }, uScale: { value: new Vector3(0, 1, 0) }, uGrain: { value: null as Texture | null }, uFlow: { value: 0 },
-	uFront: { value: 1e6 }, uFogNear: { value: 12 }, uFogFar: { value: 30 }, uSide: { value: -1 }
+	uDensity: { value: 1 }, uFront: { value: 1e6 }, uFogNear: { value: 12 }, uFogFar: { value: 30 }, uSide: { value: -1 }
 });
 
 const paint = (uniforms: Uniforms, renderer: WebGLRenderer) => {
@@ -476,6 +481,7 @@ export function createBookTerrain(canvas: HTMLCanvasElement, still: boolean, san
 		if (stale) { stale = false; land.refine(); }
 		sweep = (sweep + dt / 6.5) % 1;
 		uniforms.uSweep.value = still ? -99 : -16 + sweep * 46;
+		uniforms.uDensity.value = s.density;
 
 		const t = ease(shown);
 		const narrow = Math.max(0, 1.5 - s.camera.aspect);
@@ -708,6 +714,7 @@ export function createCareerTerrain(canvas: HTMLCanvasElement, count: number, on
 		// The band of light runs ahead as you travel.
 		const ahead = at - Math.floor(at);
 		uniforms.uSweep.value = marble.position.x * 0.55 - marble.position.z * 0.35 - 14 + ahead * 34;
+		uniforms.uDensity.value = s.density;
 
 		// The camera rides the line of the ridge, not its bumps.
 		const fz = -eye * GAP, fx = pathX(fz), fy = crest(fz) + 0.1;
