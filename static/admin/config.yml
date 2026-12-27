@@ -622,14 +622,28 @@ collections:
             label: "Paper link"
             widget: string
             required: false
-          - name: image
-            label: "Image"
-            widget: image
+          - name: photos
+            label: "Photos"
+            label_singular: photo
+            hint: "The first one opens large. Drag to change the order."
+            widget: list
             required: false
-          - name: imageAlt
-            label: "Image description"
-            widget: string
-            required: false
+            summary: "{{caption}}"
+            fields:
+              - name: show
+                label: "Show on the site"
+                widget: boolean
+                default: true
+                required: false
+              - name: image
+                label: "Photo"
+                widget: image
+              - name: caption
+                label: "Caption"
+                widget: string
+              - name: alt
+                label: "Description for people who cannot see it"
+                widget: text
           - name: video
             label: "Video"
             widget: file

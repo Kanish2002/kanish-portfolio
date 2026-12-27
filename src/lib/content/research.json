@@ -3,7 +3,31 @@
   "text": "I spent two and a half years working with raw depth data from the Azure Kinect DK, processing 3D points in real time with Python, pyKinectAzure and OpenCV. It taught me the habits I still use for low-latency systems: minimize allocations, stream continuously, and respect hardware caches.",
   "paper": "Augmented Reality Sandbox With Play Based Learning For Preschool Children",
   "paperUrl": "",
-  "image": "",
-  "imageAlt": "",
+  "photos": [
+    {
+      "show": true,
+      "image": "/sandbox/hill.webp",
+      "caption": "Pile the sand up and the colours climb with it, from blue at the foot to dark red at the top.",
+      "alt": "A cone of sand in a dark room, lit in rings of blue, light blue, green, yellow and red, with a dark red tip."
+    },
+    {
+      "show": true,
+      "image": "/sandbox/crater.webp",
+      "caption": "Dig into a hill and a blue lake appears.",
+      "alt": "A ring-shaped hill of sand with a yellow rim, green slopes and a blue hollow in the middle."
+    },
+    {
+      "show": true,
+      "image": "/sandbox/above.webp",
+      "caption": "From above, the sand reads like a map: red peaks with blue valleys between them.",
+      "alt": "The sandbox seen from above in the dark. Two red peaks, ringed with yellow and green, stand in a blue landscape."
+    },
+    {
+      "show": true,
+      "image": "/sandbox/setup.webp",
+      "caption": "The setup at Sona: the depth camera on the arm measures the sand, and the projector on the ceiling paints it.",
+      "alt": "A lab with a wooden box of sand on a table, glowing in rainbow colours. A small depth camera hangs over it on a tripod arm, a projector is fixed to the ceiling, and a monitor shows the same coloured map."
+    }
+  ],
   "video": ""
 }

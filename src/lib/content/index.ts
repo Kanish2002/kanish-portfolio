@@ -15,7 +15,8 @@ export type Job = {
 	logo?: string; location?: string; say?: string; outfit?: string; summary?: string; impact?: string; tags?: string[]; steps?: Step[];
 };
 export type Project = { show?: boolean; name: string; kind: string; text: string; image?: string; tags?: string[]; live?: string; source?: string; embed?: boolean };
-type Research = { heading: string; text: string; paper?: string; paperUrl?: string; image?: string; imageAlt?: string; video?: string };
+export type Photo = { show?: boolean; image: string; caption: string; alt: string };
+type Research = { heading: string; text: string; paper?: string; paperUrl?: string; photos: Photo[]; video?: string };
 
 /** Entries switched off in the editor stay in the file but never reach the page. */
 const shown = <Item extends { show?: boolean }>(items: Item[]) => items.filter((item) => item.show !== false);
@@ -28,7 +29,7 @@ export const cases = { ...casesData, items: shown(casesData.items) };
 export const systems = systemsData;
 export const projects: { heading: string; intro: string; items: Project[] } = { ...projectsData, items: shown(projectsData.items) };
 export const skills = skillsData;
-export const research: Research = researchData;
+export const research: Research = { ...researchData, photos: shown(researchData.photos ?? []) };
 export const awards = { ...awardsData, items: shown(awardsData.items) };
 
 /** The switches from the editor. A section also disappears when nothing is left in it. */
