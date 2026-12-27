@@ -1,6 +1,6 @@
 import { cssColor, stage } from './stage';
 import {
-	AmbientLight, BufferAttribute, BufferGeometry, CanvasTexture, Color, DataTexture, DirectionalLight, DoubleSide, FloatType, Fog, HalfFloatType, Line, LinearFilter,
+	AmbientLight, BufferAttribute, BufferGeometry, CanvasTexture, Color, DataTexture, DirectionalLight, DoubleSide, FloatType, Fog, HalfFloatType, Line, LinearFilter, LinearMipmapLinearFilter,
 	LineBasicMaterial, LineSegments, Mesh, MeshStandardMaterial, OrthographicCamera, Plane, PlaneGeometry, Quaternion, Raycaster, RedFormat, RepeatWrapping, RGBAFormat, ShaderMaterial, SphereGeometry, SRGBColorSpace,
 	Vector2, Vector3, WebGLRenderTarget, type Texture, type WebGLRenderer
 } from 'three';
@@ -50,6 +50,32 @@ const sand = /* glsl */ `
 		float rim = 0.3 * exp(-(d - 2.3) * (d - 2.3) * 1.6);
 		float dent = 1.5 * exp(-d * d * 0.55);
 		return uPointer.z * vec3(away / max(d, 0.001) * (dent * 1.1 * d - rim * 3.2 * (d - 2.3)), rim - dent);
+	}
+`;
+
+// What an augmented reality sandbox projects onto sand, lowest land first. Measured from photos and videos of the
+// real one: a dark room for the dark themes, a lab in daylight for the light ones.
+const SAND_COLOURS = {
+	night: [0x070c74, 0x08239a, 0x0a43b4, 0x1677b0, 0x229a24, 0x2fae1f, 0xc4ae14, 0xcc5a1a, 0xa31f0d, 0x5c0805],
+	day: [0x0a4fc4, 0x0f74dc, 0x1b97ea, 0x4cc6ee, 0x37cf45, 0x5fdc3c, 0xf4e033, 0xf0a04b, 0xe0713a, 0xb8452a]
+};
+const BANDS = SAND_COLOURS.night.length;
+const projector = /* glsl */ `
+	uniform vec3 uBands[${BANDS}], uSums[${BANDS}]; // each colour, and all the colours below it added up
+	uniform vec3 uScale; // height where the colours start, bands per unit of height, how much that thins out higher up
+	/** Which band a height falls in, and how fast that changes with height. */
+	vec2 bandAt(float height) {
+		float up = height - uScale.x;
+		return vec2(up * (uScale.y - uScale.z * up), uScale.y - 2.0 * uScale.z * up);
+	}
+	vec3 below(float level) {
+		int i = int(clamp(floor(level), 0.0, ${BANDS - 1}.0));
+		return uSums[i] + (level - float(i)) * uBands[i];
+	}
+	/** The exact average colour over the heights one pixel covers, so distant bands melt together instead of flickering. */
+	vec3 project(float level, float span) {
+		span = max(span, 0.02);
+		return (below(level + 0.5 * span) - below(level - 0.5 * span)) / span;
 	}
 `;
 
@@ -108,6 +134,11 @@ const vertexShader = /* glsl */ `
 
 const surfaceShader = /* glsl */ `
 	${water}
+	#ifdef SANDBOX
+		${projector}
+		uniform sampler2D uGrain;
+		uniform float uFlow; // how far the land has travelled, so the grains travel with it
+	#endif
 	uniform vec3 uBg, uBase, uLeft, uRight;
 	uniform vec3 uGlow; // x, z, strength
 	uniform float uFogNear, uFogFar, uSide, uSweep;
@@ -138,18 +169,32 @@ const surfaceShader = /* glsl */ `
 		vec2 g = vSlope + wave.xy;
 		vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
 		float light = clamp(dot(n, SUN), 0.0, 1.0);
-		vec3 tint = mix(uLeft, uRight, smoothstep(-0.5, 0.5, vPos.x) * step(0.0, uSide));
-		float relief = clamp(height / 3.2, 0.0, 1.0);
 		float paper = step(0.5, uBg.g);
 		float paperless = 1.0 - paper * 0.75; // Light themes need gentler shading.
-		vec3 c = mix(uBase, tint, 0.04 + relief * 0.26) * mix(0.45 + light * 0.75, 0.84 + light * 0.2, paper);
 		// Contours fade out where they would crowd into noise, and along ridges seen edge-on. The flat valley floor has none.
 		// How much the land rises across this pixel, from its own slope, so lines keep an even width on flat hilltops too.
 		float grow = abs(dot(vSlope, dFdx(vPos.xz))) + abs(dot(vSlope, dFdy(vPos.xz)));
-		float minor = contour(height * 5.0, grow * 5.0, 0.7) * 0.42 * (1.0 - smoothstep(0.25, 0.6, grow * 5.0));
-		float major = contour(height, grow, 1.1) * 0.95 * (1.0 - smoothstep(0.08, 0.2, grow));
-		float line = max(minor, major) * smoothstep(0.02, 0.08, abs(height)) * smoothstep(0.02, 0.13, vFacing);
-		c = mix(c, tint, line * (0.45 + relief * 0.55));
+		#ifdef SANDBOX
+			// Flat colour by height with a dark line where one meets the next, on grainy sand under a projector.
+			vec2 at = bandAt(height);
+			float level = at.x, span = grow * at.y;
+			vec3 land = project(level, span);
+			vec3 tint = land * 1.6 + 0.12; // light on it keeps its colour
+			float grain = texture2D(uGrain, (vPos.xz + vec2(0.0, uFlow)) * 0.2).r;
+			vec3 c = land * mix(0.42 + light * 0.78, 0.8 + light * 0.26, paper) * (0.74 + 0.52 * grain);
+			float minor = contour(level * 2.0, span * 2.0, 0.6) * 0.3 * (1.0 - smoothstep(0.2, 0.5, span * 2.0));
+			float major = contour(level, span, 1.0) * (1.0 - smoothstep(0.12, 0.4, span));
+			c *= 1.0 - max(minor, major) * smoothstep(0.02, 0.13, vFacing) * mix(0.72, 0.6, paper);
+			float line = 0.0;
+		#else
+			vec3 tint = mix(uLeft, uRight, smoothstep(-0.5, 0.5, vPos.x) * step(0.0, uSide));
+			float relief = clamp(height / 3.2, 0.0, 1.0);
+			vec3 c = mix(uBase, tint, 0.04 + relief * 0.26) * mix(0.45 + light * 0.75, 0.84 + light * 0.2, paper);
+			float minor = contour(height * 5.0, grow * 5.0, 0.7) * 0.42 * (1.0 - smoothstep(0.25, 0.6, grow * 5.0));
+			float major = contour(height, grow, 1.1) * 0.95 * (1.0 - smoothstep(0.08, 0.2, grow));
+			float line = max(minor, major) * smoothstep(0.02, 0.08, abs(height)) * smoothstep(0.02, 0.13, vFacing);
+			c = mix(c, tint, line * (0.45 + relief * 0.55));
+		#endif
 		// Water rings: crests catch the light and troughs fall into shade, so crossing rings make a pattern.
 		float crest = smoothstep(0.015, 0.16, wave.z), trough = smoothstep(0.015, 0.16, -wave.z);
 		c = mix(c, tint, crest * 0.55) * (1.0 - trough * mix(0.5, 0.14, paper));
@@ -186,9 +231,18 @@ const curtainShader = /* glsl */ `
 	uniform vec3 uBg, uLeft, uRight;
 	uniform float uSide;
 	varying vec3 vPos;
+	#ifdef SANDBOX
+		${projector}
+	#endif
 	void main() {
-		vec3 tint = mix(uLeft, uRight, step(0.0, vPos.x));
-		float fade = smoothstep(-2.4, 2.6, vPos.y) * 0.34;
+		#ifdef SANDBOX
+			float level = bandAt(vPos.y).x;
+			vec3 tint = project(level, fwidth(level));
+			float fade = smoothstep(-2.4, 2.2, vPos.y) * 0.72;
+		#else
+			vec3 tint = mix(uLeft, uRight, step(0.0, vPos.x));
+			float fade = smoothstep(-2.4, 2.6, vPos.y) * 0.34;
+		#endif
 		float edge = smoothstep(uSide * 0.72, uSide, abs(vPos.x));
 		gl_FragColor = vec4(mix(mix(uBg, tint, fade), uBg, edge), 1.0);
 	}
@@ -209,6 +263,7 @@ const makeUniforms = () => ({
 	uPointer: { value: new Vector3(0, 0, 0) }, uDrops: { value: Array.from({ length: DROPS }, () => new Vector3()) }, uDropCount: { value: 0 }, uPond: { value: null as Texture | null }, uGlow: { value: new Vector3(0, 0, 0) }, uSweep: { value: -99 }, uAmp: { value: 4 },
 	uLand: { value: null as Texture | null }, uFine: { value: null as Texture | null }, uLandSize: { value: new Vector3(1, 1, 0) }, uRow: { value: 1 },
 	uBg: { value: new Color() }, uBase: { value: new Color() }, uLeft: { value: new Color() }, uRight: { value: new Color() },
+	uBands: { value: new Float32Array(BANDS * 3) }, uSums: { value: new Float32Array(BANDS * 3) }, uScale: { value: new Vector3(0, 1, 0) }, uGrain: { value: null as Texture | null }, uFlow: { value: 0 },
 	uFront: { value: 1e6 }, uFogNear: { value: 12 }, uFogFar: { value: 30 }, uSide: { value: -1 }
 });
 
@@ -217,7 +272,33 @@ const paint = (uniforms: Uniforms, renderer: WebGLRenderer) => {
 	uniforms.uBase.value = cssColor('--surface-low');
 	uniforms.uLeft.value = cssColor('--accent');
 	uniforms.uRight.value = cssColor('--ask');
+	const { value: bands } = uniforms.uBands, { value: sums } = uniforms.uSums;
+	SAND_COLOURS[uniforms.uBg.value.g > 0.5 ? 'day' : 'night'].forEach((colour, i) => {
+		for (let k = 0; k < 3; k++) {
+			bands[i * 3 + k] = ((colour >> (16 - k * 8)) & 255) / 255;
+			sums[i * 3 + k] = i ? sums[i * 3 - 3 + k] + bands[i * 3 - 3 + k] : 0;
+		}
+	});
 	renderer.setClearColor(uniforms.uBg.value.clone().convertSRGBToLinear());
+};
+
+/** Sand up close: fine uneven grains with a few dark and a few shiny ones. Smaller copies keep it calm in the distance. */
+const sandGrain = (renderer: WebGLRenderer) => {
+	const size = 256, grains = new Uint8Array(size * size);
+	let seed = 11;
+	const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+	for (let i = 0; i < grains.length; i++) {
+		const kind = random();
+		grains[i] = 255 * (kind < 0.05 ? 0.1 : kind > 0.997 ? 1 : 0.3 + (random() + random()) * 0.22);
+	}
+	const texture = new DataTexture(grains, size, size, RedFormat);
+	texture.wrapS = texture.wrapT = RepeatWrapping;
+	texture.magFilter = LinearFilter;
+	texture.minFilter = LinearMipmapLinearFilter;
+	texture.generateMipmaps = true;
+	texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+	texture.needsUpdate = true;
+	return texture;
 };
 
 /** Draws a shader over a whole texture instead of the screen. */
@@ -284,8 +365,10 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** Hero: the order book scrolls away as terrain, and settles into a front-on depth chart as `progress` nears 1. */
-export function createBookTerrain(canvas: HTMLCanvasElement, still: boolean) {
+export function createBookTerrain(canvas: HTMLCanvasElement, still: boolean, sandbox: boolean) {
 	const uniforms = makeUniforms();
+	uniforms.uScale.value.set(-0.22, 2.17, 0);
+	const look: Record<string, string> = sandbox ? { SANDBOX: '' } : {};
 	const small = window.innerWidth < 760;
 	const cols = small ? 100 : 190;
 	const rows = small ? 90 : 140;
@@ -309,6 +392,7 @@ export function createBookTerrain(canvas: HTMLCanvasElement, still: boolean) {
 	const ring = rows + 2;
 	const data = new Float32Array(cols * ring * 4); // height, slope along x, slope along z, spare
 	let head = 0;
+	let steps = 0;
 	let sent = false;
 	let stale = true;
 	const row = new Float32Array(cols);
@@ -337,6 +421,7 @@ export function createBookTerrain(canvas: HTMLCanvasElement, still: boolean) {
 	const nextRow = (blend: number) => {
 		follow(blend);
 		head = (head + ring - 1) % ring;
+		steps++;
 		age += 14 / rows;
 		for (const r of [0, -1]) for (let c = 0, i = at(r); c < cols; c++, i += 4) data[i] = row[c] * swell(c);
 		slope(1);
@@ -353,8 +438,8 @@ export function createBookTerrain(canvas: HTMLCanvasElement, still: boolean) {
 	edge.setAttribute('position', new BufferAttribute((curtainPosition.array as Float32Array).slice(0, cols * 3), 3));
 	edge.setAttribute('height', new BufferAttribute(new Float32Array(cols), 1));
 
-	const surfaceMesh = new Mesh(surface, new ShaderMaterial({ uniforms, vertexShader, fragmentShader: surfaceShader, defines: { FLOWING: '' } }));
-	const curtainMesh = new Mesh(curtain, new ShaderMaterial({ uniforms, vertexShader, fragmentShader: curtainShader, side: DoubleSide }));
+	const surfaceMesh = new Mesh(surface, new ShaderMaterial({ uniforms, vertexShader, fragmentShader: surfaceShader, defines: { FLOWING: '', ...look } }));
+	const curtainMesh = new Mesh(curtain, new ShaderMaterial({ uniforms, vertexShader, fragmentShader: curtainShader, defines: { ...look }, side: DoubleSide }));
 	const edgeLine = new Line(edge, new ShaderMaterial({ uniforms, vertexShader, fragmentShader: lineShader }));
 	edgeLine.position.z = 0.01;
 	for (const object of [surfaceMesh, curtainMesh, edgeLine]) object.frustumCulled = false;
@@ -379,6 +464,7 @@ export function createBookTerrain(canvas: HTMLCanvasElement, still: boolean) {
 		}
 		const fraction = clock / rowTime;
 		surfaceMesh.position.z = -fraction * dz;
+		uniforms.uFlow.value = ((steps + fraction) * dz) % 10;
 		frontEdge(fraction);
 		uniforms.uPointer.value.lerp(target, 1 - Math.exp(-dt * 7));
 		uniforms.uGlow.value.copy(uniforms.uPointer.value);
@@ -413,6 +499,7 @@ export function createBookTerrain(canvas: HTMLCanvasElement, still: boolean) {
 	for (let r = 0; r < rows; r++) slope(r);
 	const land = landTexture(data, cols, ring, uniforms, surfaceMesh.material, s.renderer);
 	land.texture.onUpdate = () => { sent = true; };
+	if (sandbox) uniforms.uGrain.value = sandGrain(s.renderer);
 	const pool = new WebGLRenderTarget(256, 256, { type: HalfFloatType, depthBuffer: false });
 	uniforms.uPond.value = pool.texture;
 	const pond = filler(s.renderer, pool, { uDrops: uniforms.uDrops, uDropCount: uniforms.uDropCount }, pondShader);
@@ -444,7 +531,7 @@ export function createBookTerrain(canvas: HTMLCanvasElement, still: boolean) {
 			} else target.z = 0;
 			s.wake();
 		},
-		dispose() { land.dispose(); pond.dispose(); s.dispose(); }
+		dispose() { land.dispose(); pond.dispose(); uniforms.uGrain.value?.dispose(); s.dispose(); }
 	};
 }
 
@@ -498,13 +585,16 @@ export type Sign = { x: number; y: number; scale: number; opacity: number; tilt:
  * The career journey. `setPosition` takes a fractional job index (-1 is the approach); a marble rolls to it along the
  * ridge and the camera follows. `onFrame` says where each job's sign stands on screen.
  */
-export function createCareerTerrain(canvas: HTMLCanvasElement, count: number, onFrame: (signs: Sign[]) => void) {
+export function createCareerTerrain(canvas: HTMLCanvasElement, count: number, onFrame: (signs: Sign[]) => void, sandbox: boolean) {
 	const uniforms = makeUniforms();
 	uniforms.uAmp.value = 1;
 	const length = GAP * (count + 3);
 	const width = 46;
 	const pathX = (z: number) => Math.sin(z * 0.16) * 3.1;
 	const summit = Math.min(8, 1.6 + count * 1.05);
+	// Closer bands low down, so the plains get shores and islands too and not only water.
+	const relief = summit + 2.35;
+	uniforms.uScale.value.set(-1.6, (BANDS * 1.5) / relief, (BANDS * 0.5) / (relief * relief));
 	const reach = GAP * Math.max(1, count - 1);
 	const crest = (z: number) => mix(summit, 1.1, ease(Math.max(0, Math.min(1, -z / reach))));
 	const hills = layer(0.17, 0), bumps = layer(0.4, 9);
@@ -554,7 +644,7 @@ export function createCareerTerrain(canvas: HTMLCanvasElement, count: number, on
 		slopes[i * 2] = at.x;
 		slopes[i * 2 + 1] = at.z;
 	}
-	const mesh = new Mesh(surface, new ShaderMaterial({ uniforms, vertexShader, fragmentShader: surfaceShader }));
+	const mesh = new Mesh(surface, new ShaderMaterial({ uniforms, vertexShader, fragmentShader: surfaceShader, defines: sandbox ? { SANDBOX: '' } : {} }));
 	mesh.frustumCulled = false;
 
 	// The marble is striped so you can see it roll.
@@ -595,7 +685,9 @@ export function createCareerTerrain(canvas: HTMLCanvasElement, count: number, on
 		paint(uniforms, renderer);
 		marbleMaterial.color.copy(uniforms.uLeft.value).convertSRGBToLinear().lerp(new Color(0xffffff), 0.3);
 		marbleMaterial.emissive.copy(uniforms.uLeft.value).convertSRGBToLinear().multiplyScalar(0.22);
-		(trail.material as LineBasicMaterial).color.copy(uniforms.uLeft.value).convertSRGBToLinear();
+		const trailColor = (trail.material as LineBasicMaterial).color;
+		if (sandbox) trailColor.set(0xffffff);
+		else trailColor.copy(uniforms.uLeft.value).convertSRGBToLinear();
 		fogColor.copy(uniforms.uBg.value).convertSRGBToLinear();
 	}, (dt) => {
 		if (!refined) { refined = true; land.refine(); }
@@ -652,6 +744,7 @@ export function createCareerTerrain(canvas: HTMLCanvasElement, count: number, on
 		return Math.abs(wanted - at) > 0.0002 || Math.abs(at - eye) > 0.0002 || Math.abs(follow.speed) > 0.002 || glance.distanceTo(glanceTo) > 0.002;
 	}, { antialias: window.devicePixelRatio < 1.25, maxRatio: 1.25 });
 	const land = landTexture(heights, cols, rows, uniforms, mesh.material, s.renderer);
+	if (sandbox) uniforms.uGrain.value = sandGrain(s.renderer);
 	let refined = false;
 	const sun = new DirectionalLight(0xffffff, 3);
 	sun.position.set(-3, 5, 4);
@@ -666,6 +759,6 @@ export function createCareerTerrain(canvas: HTMLCanvasElement, count: number, on
 	return {
 		setPosition(value: number) { wanted = value; s.wake(); },
 		glance(x: number, y: number) { glanceTo.set(x, y); s.wake(); },
-		dispose() { land.dispose(); skin.dispose(); s.dispose(); }
+		dispose() { land.dispose(); skin.dispose(); uniforms.uGrain.value?.dispose(); s.dispose(); }
 	};
 }

@@ -39,6 +39,14 @@ collections:
                 widget: boolean
                 default: true
                 required: false
+              - name: land
+                label: "Colours of the 3D land"
+                hint: "Sandbox paints it by height, like the augmented reality sandbox: blue water, green hills, red peaks."
+                widget: select
+                options:
+                  - { label: "Sandbox: by height", value: sandbox }
+                  - { label: "Same as the colour theme", value: theme }
+                default: sandbox
               - name: outfit
                 label: "Default outfit of the corner character"
                 widget: select

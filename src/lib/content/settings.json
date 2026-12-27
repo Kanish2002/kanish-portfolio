@@ -2,6 +2,7 @@
   "look": {
     "theme": "emerald",
     "themePicker": true,
+    "land": "sandbox",
     "outfit": "plaid",
     "portrait": "navy"
   },

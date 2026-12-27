@@ -5,7 +5,7 @@ Personal portfolio: a simulated order book drawn as 3D terrain, and a career tim
 ## Built with
 
 - SvelteKit and TypeScript, statically generated
-- three.js for the 3D scenes in `src/lib/three/` (terrain, career ridge, candlesticks, cube), loaded after the page text
+- three.js for the 3D scenes in `src/lib/three/` (terrain, career ridge, candlesticks, cube), loaded after the page text. The land is coloured by height like the augmented reality sandbox in the Research section
 - `src/lib/face.ts` for the moving portrait: it plays the eye, lid, brow and mouth frames in `static/me/face.webp` over the flat outfit pictures
 - Sveltia CMS for private editing at `/admin`
 
@@ -13,7 +13,7 @@ Personal portfolio: a simulated order book drawn as 3D terrain, and a career tim
 
 All text and settings live in `src/lib/content/*.json`. Change them there, or use the private editor at `/admin`. Each save is a commit to `main`, which redeploys the site.
 
-**Switches and defaults** in the editor turns whole sections on or off and sets the default colour theme and outfits. Every job, project, result, award, number and profile link also has its own *Show on the site* switch. Hidden entries stay in the file.
+**Switches and defaults** in the editor turns whole sections on or off and sets the default colour theme, the colours of the 3D land and the outfits. Every job, project, result, award, number and profile link also has its own *Show on the site* switch. Hidden entries stay in the file.
 
 When you add a new field to a content file, add it to `static/admin/config.yml` too.
 
