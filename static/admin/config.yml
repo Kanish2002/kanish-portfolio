@@ -25,20 +25,81 @@ collections:
         file: src/lib/content/settings.json
         format: json
         fields:
-          - name: look
-            label: "Defaults"
+          - name: theme
+            label: "Colour theme"
             widget: object
             fields:
-              - name: theme
-                label: "Default colour theme"
+              - name: mode
+                label: "How the theme is chosen"
+                hint: "Random picks a new theme on every visit. The last choice also keeps changing it while someone is on the site."
                 widget: select
-                options: [emerald, ocean, violet, ember, arctic, rose]
+                options:
+                  - { label: "Always the default", value: fixed }
+                  - { label: "Random on every visit", value: visit }
+                  - { label: "Keeps changing by itself", value: live }
+                default: fixed
+              - name: default
+                label: "Default theme"
+                widget: select
+                options:
+                  - { label: "Emerald", value: emerald }
+                  - { label: "Ocean", value: ocean }
+                  - { label: "Violet", value: violet }
+                  - { label: "Ember", value: ember }
+                  - { label: "Arctic (light)", value: arctic }
+                  - { label: "Rose (light)", value: rose }
+                  - { label: "My own theme", value: own }
                 default: emerald
-              - name: themePicker
-                label: "Visitors can change the theme"
+              - name: inUse
+                label: "Themes in use"
+                hint: "Random themes and the visitors' theme menu come from this list. The default is always included."
+                widget: select
+                multiple: true
+                options:
+                  - { label: "Emerald", value: emerald }
+                  - { label: "Ocean", value: ocean }
+                  - { label: "Violet", value: violet }
+                  - { label: "Ember", value: ember }
+                  - { label: "Arctic (light)", value: arctic }
+                  - { label: "Rose (light)", value: rose }
+                  - { label: "My own theme", value: own }
+                default: [emerald, ocean, violet, ember, arctic, rose]
+              - name: seconds
+                label: "Seconds between changes"
+                hint: "Only used by \"Keeps changing by itself\"."
+                widget: number
+                value_type: int
+                min: 5
+                max: 600
+                default: 30
+              - name: picker
+                label: "Visitors can pick a theme"
+                hint: "Their pick is remembered on their device and stops the random changes for them."
                 widget: boolean
                 default: true
                 required: false
+              - name: own
+                label: "My own theme"
+                hint: "To show it, choose it as the default or add it to Themes in use."
+                widget: object
+                fields:
+                  - name: name
+                    label: "Name in the theme menu"
+                    widget: string
+                  - name: color
+                    label: "Main colour"
+                    hint: "The whole theme is made from this. It is made lighter or darker where needed, so the text stays easy to read."
+                    widget: color
+                    default: "#ffb020"
+                  - name: light
+                    label: "Light background"
+                    widget: boolean
+                    default: false
+                    required: false
+          - name: look
+            label: "Look"
+            widget: object
+            fields:
               - name: land
                 label: "Colours of the 3D land"
                 hint: "Sandbox paints it by height, like the augmented reality sandbox: blue water, green hills, red peaks."

@@ -13,7 +13,7 @@ Personal portfolio: a simulated order book drawn as 3D terrain, and a career tim
 
 All text and settings live in `src/lib/content/*.json`. Change them there, or use the private editor at `/admin`. Each save is a commit to `main`, which redeploys the site.
 
-**Switches and defaults** in the editor turns whole sections on or off and sets the default colour theme, the colours of the 3D land and the outfits. Every job, project, result, award, number and profile link also has its own *Show on the site* switch. Hidden entries stay in the file.
+**Switches and defaults** in the editor turns whole sections on or off and sets the colour theme, the colours of the 3D land and the outfits. The theme can stay the same, be random on every visit, or keep changing by itself, and *My own theme* builds a new one from a single colour. Every job, project, result, award, number and profile link also has its own *Show on the site* switch. Hidden entries stay in the file.
 
 When you add a new field to a content file, add it to `static/admin/config.yml` too.
 

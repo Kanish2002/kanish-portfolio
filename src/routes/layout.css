@@ -113,6 +113,9 @@ h2 { max-width: 18ch; font-size: clamp(2.25rem, 5.2vw, 4.25rem); line-height: 1.
 .button.quiet { background: rgb(var(--surface) / 0.7); border-color: rgb(var(--outline)); color: rgb(var(--primary)); }
 .button.quiet:hover { border-color: rgb(var(--accent)); }
 .button.small { min-height: 2.5rem; padding-inline: 1rem; font-size: 0.9375rem; }
+/* When the theme changes by itself, the old colours fade into the new ones. */
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 1.4s; }
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0.01ms !important; }

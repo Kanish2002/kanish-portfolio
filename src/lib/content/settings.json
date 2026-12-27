@@ -1,7 +1,24 @@
 {
+  "theme": {
+    "mode": "fixed",
+    "default": "emerald",
+    "inUse": [
+      "emerald",
+      "ocean",
+      "violet",
+      "ember",
+      "arctic",
+      "rose"
+    ],
+    "seconds": 30,
+    "picker": true,
+    "own": {
+      "name": "Signature",
+      "color": "#ffb020",
+      "light": false
+    }
+  },
   "look": {
-    "theme": "emerald",
-    "themePicker": true,
     "land": "sandbox",
     "outfit": "plaid",
     "portrait": "navy"

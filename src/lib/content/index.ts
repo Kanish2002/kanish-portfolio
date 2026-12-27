@@ -21,6 +21,7 @@ type Research = { heading: string; text: string; paper?: string; paperUrl?: stri
 const shown = <Item extends { show?: boolean }>(items: Item[]) => items.filter((item) => item.show !== false);
 
 export const look = settingsData.look;
+export const theme = settingsData.theme;
 export const site = { ...siteData, links: shown(siteData.links), metrics: shown(siteData.metrics) };
 export const experience: { heading: string; intro: string; jobs: Job[] } = { ...experienceData, jobs: shown(experienceData.jobs) };
 export const cases = { ...casesData, items: shown(casesData.items) };
