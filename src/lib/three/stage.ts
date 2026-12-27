@@ -52,7 +52,7 @@ export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRender
 	const renderer = new WebGLRenderer({ canvas, alpha, antialias, powerPreference: 'high-performance' });
 	const view = window.visualViewport;
 	let width = 0, height = 0;
-	let density = 1; // how much finer the picture is than on a page nobody has zoomed
+	let density = 1; // how much finer the picture is than the sharpest one on a page nobody has zoomed
 	let refit = true;
 	let full = 1; // drawn pixels per page pixel, at full sharpness
 	let quality = 1;
@@ -74,9 +74,10 @@ export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRender
 		full = Math.min(devicePixelRatio, Math.max(maxRatio * zoom, Math.sqrt(ENOUGH / (width * height))));
 		const plain = full * quality;
 		const next = Math.min(plain * (view?.scale ?? 1), Math.max(plain, Math.sqrt(LARGEST / (width * height))));
-		density = Math.max(1, next / Math.min(devicePixelRatio / zoom, maxRatio));
+		density = Math.max(1, next / maxRatio);
 		if (canvas.width === Math.floor(width * next) && canvas.height === Math.floor(height * next)) return;
 		renderer.setDrawingBufferSize(width, height, next);
+		warm = Math.min(warm, 30);
 	};
 	const render = () => {
 		// Pinched in, only the part on the screen is drawn, so sharper costs no more. A margin covers movement between frames.
@@ -93,7 +94,8 @@ export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRender
 		const gap = last ? now - last : 16;
 		const dt = Math.min(0.05, gap / 1000);
 		last = now;
-		// Long gaps are a paused tab, not a slow one. The first frames compile shaders, so they say nothing about speed.
+		// Long gaps are a paused tab, not a slow one. The first frames compile shaders, and those after a resize hitch,
+		// so neither say anything about speed.
 		if (gap < 120 && ++warm > 45) {
 			const wanted = judge(gap, Math.min(1, 0.6 / full));
 			if (wanted !== quality) refit = true;
@@ -139,7 +141,7 @@ export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRender
 
 	return {
 		scene, camera, renderer, wake,
-		/** How much finer the picture is than on a page nobody has zoomed. Lines drawn in pixels need it to keep their width. */
+		/** How much finer the picture is than the sharpest one on a page nobody has zoomed. Lines measured in pixels need it to keep their width. */
 		get density() { return density; },
 		start() {
 			theme();
