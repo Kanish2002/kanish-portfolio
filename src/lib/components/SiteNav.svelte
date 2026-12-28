@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { look, show, site } from '$lib/content';
-	import { themes } from '$lib/themes';
+	import { show, site, theme as settings } from '$lib/content';
+	import { mode, themes } from '$lib/themes';
+	import { pick, start, surprise, theme } from '$lib/theme.svelte';
 	import Socials from './Socials.svelte';
 
 	// Only sections that are switched on.
@@ -9,20 +10,13 @@
 		['Experience', '#experience', show.experience], ['Results', '#results', show.results], ['Systems', '#systems', show.systems],
 		['Projects', '#projects', show.projects], ['Research', '#research', show.research], ['Contact', '#contact', true]
 	] as const).filter(([, , on]) => on);
-	let theme = $state(look.theme);
+	const picker = settings.picker && themes.length > 1;
 	let open = $state<'' | 'menu' | 'theme'>('');
 	let current = $state('');
 	let header: HTMLElement;
 
-	const choose = (id: string, bg: string) => {
-		theme = id;
-		document.documentElement.dataset.theme = id;
-		document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
-		try { localStorage.setItem('portfolio-theme', id); } catch { /* Remembering the theme is optional. */ }
-	};
-
 	onMount(() => {
-		theme = document.documentElement.dataset.theme ?? look.theme;
+		const stop = start();
 		const seen = new IntersectionObserver(
 			(entries) => entries.forEach((entry) => {
 				if (entry.isIntersecting) current = `#${entry.target.id}`;
@@ -31,7 +25,7 @@
 			{ rootMargin: '-45% 0px -54% 0px' }
 		);
 		links.forEach(([, hash]) => { const el = document.querySelector(hash); if (el) seen.observe(el); });
-		return () => seen.disconnect();
+		return () => { stop(); seen.disconnect(); };
 	});
 </script>
 
@@ -54,7 +48,7 @@
 		</nav>
 		<div class="tools">
 			<div class="social"><Socials /></div>
-			{#if look.themePicker}<button type="button" class="icon" aria-label="Change colour theme" aria-expanded={open === 'theme'} aria-controls="theme-panel" onclick={() => (open = open === 'theme' ? '' : 'theme')}><i class="dot"></i></button>{/if}
+			{#if picker}<button type="button" class="icon" aria-label="Change colour theme" aria-expanded={open === 'theme'} aria-controls="theme-panel" onclick={() => (open = open === 'theme' ? '' : 'theme')}><i class="dot"></i></button>{/if}
 			<a class="button small" href={site.resume} download>Résumé</a>
 			<button type="button" class="icon menu" aria-label="Menu" aria-expanded={open === 'menu'} aria-controls="menu-panel" onclick={() => (open = open === 'menu' ? '' : 'menu')}>
 				<svg viewBox="0 0 20 20" aria-hidden="true"><path d={open === 'menu' ? 'M4 4l12 12M16 4L4 16' : 'M2 6h16M2 14h16'} /></svg>
@@ -62,8 +56,11 @@
 		</div>
 	</div>
 	<div id="theme-panel" class="panel themes" hidden={open !== 'theme'}>
+		{#if mode !== 'fixed'}
+			<button type="button" class="surprise" aria-pressed={!theme.picked} onclick={surprise}><i></i>Surprise me</button>
+		{/if}
 		{#each themes as item (item.id)}
-			<button type="button" aria-pressed={theme === item.id} onclick={() => choose(item.id, item.bg)}>
+			<button type="button" aria-pressed={theme.id === item.id} onclick={() => pick(item.id)}>
 				<i style:background={item.bg}><b style:background={item.dot}></b></i>{item.name}
 			</button>
 		{/each}
@@ -96,6 +93,8 @@
 	.themes button:hover, .themes button[aria-pressed='true'] { background: rgb(var(--surface-highest)); }
 	.themes i { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 1px solid rgb(var(--outline)); }
 	.themes b { width: 0.7rem; height: 0.7rem; border-radius: 50%; }
+	.themes .surprise { grid-column: 1 / -1; }
+	.surprise i { border: 0; background: conic-gradient(#00ff87, #31daff, #b780ff, #ff5c8a, #ff7d46, #ffd23f, #00ff87); }
 	.links { left: var(--gutter); display: grid; }
 	.links a { padding: 0.8rem 0.75rem; font-size: 1.125rem; }
 	@media (max-width: 860px) {

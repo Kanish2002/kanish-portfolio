@@ -5,35 +5,103 @@ export const cssColor = (name: string) => {
 	return new Color().setRGB(r / 255, g / 255, b / 255);
 };
 
-/** Renderer, sizing, theme colours and visibility shared by both scenes. Throws when WebGL is unavailable. */
+// Pixels any scene may draw, however small the page is in its own units. Keeps phones and zoomed pages sharp.
+const ENOUGH = 1_100_000;
+// The largest picture kept in memory when someone pinches in.
+const LARGEST = 6_000_000;
+
+/**
+ * Decides how sharp to draw, from the time between frames. Slow frames lower it, and time to spare raises it again. When
+ * drawing less does not make the frames quicker, the graphics were not to blame (the computer is busy, or a battery saver
+ * holds every page to 30 frames a second), so it goes straight back.
+ */
+const governor = () => {
+	let quality = 1;
+	let pace = 17; // the usual time between frames here, in milliseconds
+	let average = pace, late = 0, calm = 0, patience = 240, raised = 1e4;
+	let trial = 0, before = 0, previous = 1;
+	return (gap: number, least: number) => {
+		average += (gap - average) * 0.08;
+		if (average < pace * 0.7) pace = Math.max(17, average);
+		const slow = gap > pace * 1.45;
+		late = slow ? late + 1 : Math.max(0, late - 1);
+		calm = slow ? 0 : calm + 1;
+		raised++;
+		if (trial && !--trial && average > before * 0.88) {
+			quality = previous;
+			pace = Math.max(pace, average);
+			late = calm = 0;
+		} else if (!trial && late > 20 && quality > least) {
+			// Too much right after a raise: this is the limit, so wait longer before trying again.
+			patience = raised < 600 ? Math.min(patience * 2, 4000) : 240;
+			previous = quality;
+			before = average;
+			trial = 40;
+			quality = Math.max(least, quality * 0.8);
+			late = calm = 0;
+		} else if (calm > patience && quality < 1) {
+			quality = Math.min(1, quality / 0.8);
+			calm = raised = 0;
+		}
+		return quality;
+	};
+};
+
+/** Renderer, sizing, theme colours and visibility shared by all scenes. Throws when WebGL is unavailable. */
 export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRenderer) => void, draw: (dt: number) => boolean, { alpha = false, antialias = true, maxRatio = 1.5 } = {}) {
 	const renderer = new WebGLRenderer({ canvas, alpha, antialias, powerPreference: 'high-performance' });
-	let ratio = Math.min(window.devicePixelRatio, maxRatio);
-	renderer.setPixelRatio(ratio);
+	const view = window.visualViewport;
+	let width = 0, height = 0;
+	let density = 1; // how much finer the picture is than the sharpest one on a page nobody has zoomed
+	let refit = true;
+	let full = 1; // drawn pixels per page pixel, at full sharpness
+	let quality = 1;
+	const judge = governor();
 	const scene = new Scene();
 	const camera = new PerspectiveCamera(38, 1, 0.1, 120);
 	let visible = false;
 	let frame = 0;
 	let last = 0;
-	let slow = 0;
 	let warm = 0;
 	let ready = false;
 	let gone = false;
 
-	const render = () => renderer.render(scene, camera);
+	/** Draws as many pixels as the screen shows, so the picture stays sharp when the page is zoomed or pinched. */
+	const fit = () => {
+		refit = false;
+		// Zooming in makes a page smaller in its own units, so each of those holds more of the same number of pixels.
+		const zoom = Math.max(1, outerWidth / innerWidth);
+		full = Math.min(devicePixelRatio, Math.max(maxRatio * zoom, Math.sqrt(ENOUGH / (width * height))));
+		const plain = full * quality;
+		const next = Math.min(plain * (view?.scale ?? 1), Math.max(plain, Math.sqrt(LARGEST / (width * height))));
+		density = Math.max(1, next / maxRatio);
+		if (canvas.width === Math.floor(width * next) && canvas.height === Math.floor(height * next)) return;
+		renderer.setDrawingBufferSize(width, height, next);
+		warm = Math.min(warm, 30);
+	};
+	const render = () => {
+		// Pinched in, only the part on the screen is drawn, so sharper costs no more. A margin covers movement between frames.
+		const close = view && view.scale > 1.01;
+		renderer.setScissorTest(Boolean(close));
+		if (close) {
+			const box = canvas.getBoundingClientRect(), wide = view.width * 1.3, tall = view.height * 1.3;
+			renderer.setScissor(view.offsetLeft - box.left - view.width * 0.15, height - (view.offsetTop - box.top - view.height * 0.15) - tall, wide, tall);
+		}
+		renderer.render(scene, camera);
+	};
 	const loop = (now: number) => {
 		frame = 0;
 		const gap = last ? now - last : 16;
 		const dt = Math.min(0.05, gap / 1000);
 		last = now;
-		// Trade sharpness for smoothness on slower graphics. Long gaps are a paused tab, not a slow one.
-		// The first frames compile shaders, so they say nothing about speed.
-		if (gap < 120 && ++warm > 45) slow = gap > 24 ? slow + 1 : Math.max(0, slow - 1);
-		if (slow > 20 && ratio > 0.6) {
-			slow = 0;
-			ratio = Math.max(0.6, ratio * 0.8);
-			renderer.setPixelRatio(ratio);
+		// Long gaps are a paused tab, not a slow one. The first frames compile shaders, and those after a resize hitch,
+		// so neither say anything about speed.
+		if (gap < 120 && ++warm > 45) {
+			const wanted = judge(gap, Math.min(1, 0.6 / full));
+			if (wanted !== quality) refit = true;
+			quality = wanted;
 		}
+		if (refit && width) fit();
 		const again = draw(dt);
 		render();
 		if (again) wake();
@@ -43,11 +111,18 @@ export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRender
 	const resize = () => {
 		const { clientWidth: w, clientHeight: h } = canvas;
 		if (!w || !h) return;
-		renderer.setSize(w, h, false);
+		width = w;
+		height = h;
 		camera.aspect = w / h;
 		camera.updateProjectionMatrix();
+		refit = true;
 		wake();
 	};
+	const zoom = () => { refit = true; wake(); };
+	let settled: ReturnType<typeof setTimeout>;
+	// While fingers move, only the part in view changes. The sharper picture follows once they rest.
+	const pinch = () => { wake(); clearTimeout(settled); settled = setTimeout(zoom, 140); };
+	const pan = () => { if (view && view.scale > 1.01) wake(); };
 	const theme = () => {
 		onTheme(renderer);
 		wake();
@@ -59,9 +134,15 @@ export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRender
 	sight.observe(canvas);
 	themes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 	document.addEventListener('visibilitychange', wake);
+	window.addEventListener('resize', zoom);
+	window.addEventListener('scroll', pan, { passive: true });
+	view?.addEventListener('resize', pinch);
+	view?.addEventListener('scroll', pinch);
 
 	return {
 		scene, camera, renderer, wake,
+		/** How much finer the picture is than the sharpest one on a page nobody has zoomed. Lines measured in pixels need it to keep their width. */
+		get density() { return density; },
 		start() {
 			theme();
 			resize();
@@ -72,7 +153,7 @@ export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRender
 				ready = true;
 				wake();
 				const idle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 60));
-				if (!frame) idle(() => { if (gone || frame || visible) return; draw(0); render(); });
+				if (!frame) idle(() => { if (gone || frame || visible || !width) return; fit(); draw(0); render(); });
 			});
 		},
 		dispose() {
@@ -80,7 +161,12 @@ export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRender
 			ready = false;
 			cancelAnimationFrame(frame);
 			sizes.disconnect(); sight.disconnect(); themes.disconnect();
+			clearTimeout(settled);
 			document.removeEventListener('visibilitychange', wake);
+			window.removeEventListener('resize', zoom);
+			window.removeEventListener('scroll', pan);
+			view?.removeEventListener('resize', pinch);
+			view?.removeEventListener('scroll', pinch);
 			scene.traverse((object) => {
 				const mesh = object as Mesh;
 				mesh.geometry?.dispose();

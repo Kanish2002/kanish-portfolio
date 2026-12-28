@@ -5,16 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="%theme-color%" />
     <script>
-      // Apply the visitor's saved theme before the first paint.
-      try {
-        const colors = %theme-choices%;
-        const saved = localStorage.getItem('portfolio-theme');
-        if (saved && saved in colors) {
-          document.documentElement.dataset.theme = saved;
-          document.querySelector('meta[name="theme-color"]').content = colors[saved];
+      // Choose the theme before the first paint: the visitor's own pick, or a random one when the editor asks for it.
+      (() => {
+        const colors = %theme-colors%, ids = Object.keys(colors);
+        const storage = (run) => { try { return run(localStorage); } catch {} };
+        let id = %theme-picker% ? storage((box) => box.getItem('portfolio-theme')) : '';
+        if (!ids.includes(id) && %theme-random%) {
+          const last = storage((box) => box.getItem('portfolio-last-theme'));
+          const others = ids.filter((other) => other !== last);
+          id = others[Math.floor(Math.random() * others.length)];
+          storage((box) => box.setItem('portfolio-last-theme', id));
         }
-      } catch {}
+        if (!ids.includes(id)) return;
+        document.documentElement.dataset.theme = id;
+        document.querySelector('meta[name="theme-color"]').content = colors[id];
+      })();
     </script>
+    %theme-own%
     %sveltekit.head%
   </head>
   <body>

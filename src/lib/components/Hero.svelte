@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { show, site } from '$lib/content';
+	import { look, show, site } from '$lib/content';
 	import { live } from '$lib/market';
 	import { inview } from '$lib/inview';
 	import Socials from './Socials.svelte';
 
+	// The sandbox paints the land in bright colours, so the words over it get some shade.
+	const sandbox = show.terrain && look.land === 'sandbox';
 	let section: HTMLElement;
 	let canvas: HTMLCanvasElement;
 	let ready = $state(false);
@@ -34,7 +36,7 @@
 		// The text is already on the page; the 3D code loads after it.
 		import('$lib/three/terrain').then(({ createBookTerrain }) => {
 			if (gone) return;
-			terrain = createBookTerrain(canvas, still);
+			terrain = createBookTerrain(canvas, still, sandbox);
 			ready = true;
 			// The land is drawn from the simulated market, so it keeps that running too.
 			if (!still) rest = live();
@@ -49,7 +51,7 @@
 	});
 </script>
 
-<section id="top" class:away bind:this={section} use:inview={(seen) => (away = !seen)}>
+<section id="top" class:away class:sandbox bind:this={section} use:inview={(seen) => (away = !seen)}>
 	<canvas bind:this={canvas} class:ready aria-hidden="true"></canvas>
 	<div class="wrap copy">
 		<div class="social"><Socials /></div>
@@ -73,8 +75,10 @@
 	section::after { content: ''; position: absolute; inset: auto 0 0; height: 14%; background: linear-gradient(transparent, rgb(var(--surface))); pointer-events: none; }
 	canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.1s ease; }
 	canvas.ready { opacity: 1; }
+	.sandbox :is(.role, .place, .intro, .caption p) { text-shadow: 0 0 0.5rem rgb(var(--surface)), 0 0 1.4rem rgb(var(--surface)); }
 	.copy { position: relative; z-index: 1; padding-top: calc(var(--nav) + clamp(2rem, 9vh, 6rem)); pointer-events: none; }
 	.copy a { pointer-events: auto; }
+	.sandbox .copy::before { content: ''; position: absolute; z-index: -1; left: calc(var(--gutter) - 17rem); bottom: -5rem; width: 68rem; height: 31rem; background: radial-gradient(closest-side, rgb(var(--surface) / 0.64), rgb(var(--surface) / 0.54) 55%, transparent); }
 	/* On wide screens the same links are in the menu bar. */
 	.social { display: none; position: absolute; right: calc(var(--gutter) - 0.75rem); top: calc(var(--nav) + clamp(2rem, 9vh, 6rem) - 0.625rem); }
 	@media (max-width: 1000px) { .social { display: block; } }
@@ -94,6 +98,8 @@
 	.caption button:hover { border-color: rgb(var(--accent)); }
 	@media (max-width: 760px) {
 		h1 { font-size: 21vw; }
+		.sandbox .copy::before { left: -55%; bottom: 1.5rem; width: 210%; height: 30rem; }
+		.sandbox .caption::before { content: ''; position: absolute; z-index: -1; inset: -1rem 0 0; background: linear-gradient(transparent, rgb(var(--surface) / 0.66) 30%); }
 		.caption { flex-direction: column; align-items: start; padding-right: 8rem; }
 	}
 	@media (prefers-reduced-motion: reduce) { h1 b { animation: none; } }

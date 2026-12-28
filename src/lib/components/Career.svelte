@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { experience, show } from '$lib/content';
+	import { experience, look, show } from '$lib/content';
 	import { period, tenure } from '$lib/tenure';
 	import { guide } from '$lib/guide.svelte';
 	import { scrollToY } from '$lib/scroll';
@@ -8,6 +8,7 @@
 	import type { Sign } from '$lib/three/terrain';
 
 	const jobs = experience.jobs;
+	const sandbox = look.land === 'sandbox';
 	// Screens of scrolling per stop. Most of it is spent standing at a sign, reading.
 	const STRIDE = 1.15;
 	let track: HTMLElement;
@@ -98,7 +99,7 @@
 			try {
 				const { createCareerTerrain } = await import('$lib/three/terrain');
 				if (gone) return;
-				terrain = createCareerTerrain(canvas, jobs.length, place);
+				terrain = createCareerTerrain(canvas, jobs.length, place, sandbox);
 				follow();
 			} catch (error) {
 				immersive = false;
@@ -123,7 +124,7 @@
 
 <svelte:window onkeydown={keys} />
 
-<section id="experience" class:immersive>
+<section id="experience" class:immersive class:sandbox>
 	<div class="track" bind:this={track} style:--stops={jobs.length * STRIDE + 1}>
 		<div class="stage" class:dragging bind:this={stage} role="presentation" onpointerdown={grab} onpointermove={drag} onpointerup={() => (dragging = false)} onpointercancel={() => (dragging = false)}>
 			<canvas bind:this={canvas} aria-hidden="true"></canvas>
@@ -201,6 +202,7 @@
 	.immersive .opening { position: absolute; z-index: 2; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 14vh; text-align: center; pointer-events: none; }
 	.immersive .opening h2 { font-size: clamp(2.75rem, 8vw, 7rem); max-width: 12ch; }
 	.immersive .opening .lede { max-width: 30rem; margin-bottom: 0; color: rgb(var(--on-surface)); }
+	.immersive.sandbox .opening .lede { max-width: 38rem; margin-top: 0; padding: 1.5rem 4rem; background: radial-gradient(closest-side, rgb(var(--surface) / 0.82) 35%, transparent); }
 	.immersive .stage > ol { position: absolute; z-index: 3; inset: 0; display: block; max-width: none; padding: 0; pointer-events: none; }
 	.immersive .stage > ol > li { position: absolute; left: 50%; top: 0; width: min(92vw, 43rem); visibility: hidden; transform-origin: 50% 60%; will-change: transform, opacity; backface-visibility: hidden; }
 	.immersive article { max-width: none; background: rgb(var(--surface-low) / 0.94); border-color: rgb(var(--accent) / 0.4); box-shadow: 0 30px 70px rgb(var(--shadow) / 0.45), 0 0 50px rgb(var(--accent) / 0.12); pointer-events: auto; }

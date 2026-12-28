@@ -68,7 +68,7 @@ export function createFace(canvas: HTMLCanvasElement, image: HTMLImageElement, s
 	const cut = () => {
 		const box = canvas.clientWidth;
 		if (!box) return;
-		const ratio = Math.min(devicePixelRatio, 2);
+		const ratio = Math.min(devicePixelRatio * (window.visualViewport?.scale ?? 1), 3);
 		const width = Math.round(Math.min(box * ratio, WIDTH * 1.35));
 		if (canvas.width === width && mouths.length) return;
 		canvas.width = width;
@@ -211,10 +211,15 @@ export function createFace(canvas: HTMLCanvasElement, image: HTMLImageElement, s
 		wake();
 	};
 
-	const sizes = new ResizeObserver(() => { cut(); draw(); });
-	cut();
-	draw();
+	const resize = () => { cut(); draw(); };
+	// Zooming or pinching changes the sharpness needed, but not always the size.
+	let settled: ReturnType<typeof setTimeout>;
+	const zoom = () => { clearTimeout(settled); settled = setTimeout(resize, 140); };
+	const sizes = new ResizeObserver(resize);
+	resize();
 	sizes.observe(canvas);
+	window.addEventListener('resize', zoom);
+	window.visualViewport?.addEventListener('resize', zoom);
 	if (!still) { blinks(); glances(); }
 
 	return {
@@ -247,8 +252,10 @@ export function createFace(canvas: HTMLCanvasElement, image: HTMLImageElement, s
 		dispose() {
 			running = false;
 			cancelAnimationFrame(frame);
-			clearTimeout(blinkTimer); clearTimeout(glanceTimer); clearTimeout(winkTimer);
+			clearTimeout(blinkTimer); clearTimeout(glanceTimer); clearTimeout(winkTimer); clearTimeout(settled);
 			sizes.disconnect();
+			window.removeEventListener('resize', zoom);
+			window.visualViewport?.removeEventListener('resize', zoom);
 		}
 	};
 }

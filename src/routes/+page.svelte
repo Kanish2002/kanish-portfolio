@@ -11,6 +11,7 @@
 	import ContactForm from '$lib/components/ContactForm.svelte';
 	import { network } from '$lib/links';
 	import Cube from '$lib/components/Cube.svelte';
+	import Gallery from '$lib/components/Gallery.svelte';
 	import Systems from '$lib/components/Systems.svelte';
 	import { awards, cases, projects, research, show, site, skills, systems } from '$lib/content';
 
@@ -86,19 +87,16 @@
 
 	{#if show.research}
 	<section id="research" class="tinted">
-		<div class="wrap block research" class:media={research.image || research.video}>
-			<div>
-				<h2>{research.heading}</h2>
-				<p class="big">{research.text}</p>
-				{#if research.paper}
-					<p>Published paper: {#if research.paperUrl}<a class="link" href={research.paperUrl} target="_blank" rel="noopener noreferrer">{research.paper}</a>{:else}<cite>{research.paper}</cite>{/if}</p>
-				{/if}
-			</div>
+		<div class="wrap block">
+			<h2>{research.heading}</h2>
+			<p class="big">{research.text}</p>
+			{#if research.paper}
+				<p>Published paper: {#if research.paperUrl}<a class="link" href={research.paperUrl} target="_blank" rel="noopener noreferrer">{research.paper}</a>{:else}<cite>{research.paper}</cite>{/if}</p>
+			{/if}
+			{#if research.photos.length}<Gallery photos={research.photos} />{/if}
 			{#if research.video}
 				<!-- svelte-ignore a11y_media_has_caption -->
-				<video src={research.video} poster={research.image || undefined} controls preload="none"></video>
-			{:else if research.image}
-				<img src={research.image} alt={research.imageAlt ?? ''} loading="lazy" />
+				<video src={research.video} controls preload="metadata"></video>
 			{/if}
 		</div>
 	</section>
@@ -169,8 +167,7 @@
 	.link { padding-block: 0.6rem; font-weight: 600; color: rgb(var(--accent)); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.3em; }
 	.link:hover { text-decoration-thickness: 2px; }
 
-	.research.media { display: grid; grid-template-columns: 1.1fr 1fr; gap: 3rem; align-items: center; }
-	.research img, .research video { width: 100%; border-radius: 0.75rem; }
+	video { width: 100%; margin-top: 1.5rem; border-radius: 0.75rem; }
 
 	.skills { display: grid; grid-template-columns: 1fr 1fr; gap: 0 4rem; margin: clamp(1.5rem, 3vw, 2.5rem) 0 0; }
 	.skills div { padding-block: 1.4rem; border-top: 1px solid rgb(var(--outline-variant)); }
@@ -199,7 +196,7 @@
 
 	@media (max-width: 860px) {
 		.metrics { grid-template-columns: 1fr 1fr; justify-content: stretch; }
-		.case, .research.media, .skills { grid-template-columns: 1fr; }
+		.case, .skills { grid-template-columns: 1fr; }
 		.honours { grid-template-columns: 1fr; }
 		.contact { grid-template-columns: 1fr minmax(0, 17rem); gap: 2rem 2.5rem; }
 	}
