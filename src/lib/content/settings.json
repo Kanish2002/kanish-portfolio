@@ -1,0 +1,26 @@
+{
+  "look": {
+    "theme": "emerald",
+    "themePicker": true,
+    "outfit": "plaid",
+    "portrait": "navy"
+  },
+  "show": {
+    "terrain": true,
+    "character": true,
+    "market": true,
+    "statement": true,
+    "metrics": true,
+    "experience": true,
+    "journey": true,
+    "results": true,
+    "systems": true,
+    "projects": true,
+    "liveProjects": true,
+    "research": true,
+    "skills": true,
+    "recognition": true,
+    "cube": true,
+    "form": true
+  }
+}

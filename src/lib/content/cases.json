@@ -1,0 +1,24 @@
+{
+  "heading": "Decisions behind the results",
+  "intro": "Two production problems, what I chose, and what changed.",
+  "items": [
+    {
+      "show": true,
+      "title": "Reducing order API latency",
+      "result": "35–50%",
+      "resultLabel": "lower peak API latency",
+      "problem": "Repeated state reads and larger payloads increased latency on high-volume order APIs during peak activity.",
+      "decision": "Introduced tiered Redis read-through caching and selective GZIP compression while preserving reliable fallbacks.",
+      "outcome": "Reduced peak API latency by approximately 35–50% across the optimized request paths."
+    },
+    {
+      "show": true,
+      "title": "Absorbing bursty market ticks",
+      "result": "~600",
+      "resultLabel": "ticks per second, sustained",
+      "problem": "WebSocket market bursts could overwhelm downstream consumers and make retry behavior harder to control.",
+      "decision": "Used Kafka partitioning, retry handling and backpressure-aware processing to stabilize the ingestion path.",
+      "outcome": "Sustained ingestion at around 600 ticks per second with controlled retry and backpressure behavior."
+    }
+  ]
+}

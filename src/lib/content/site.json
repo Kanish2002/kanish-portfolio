@@ -1,0 +1,81 @@
+{
+  "seo": {
+    "title": "Kanish S — Java Backend Engineer",
+    "description": "Kanish S builds Java backend systems for trading and digital wallets. Explore experience, projects, architecture, and a downloadable résumé."
+  },
+  "name": "Kanish S",
+  "email": "kanish.sridhar.dev@gmail.com",
+  "resume": "/Kanish_S_Resume.pdf",
+  "links": [
+    {
+      "show": true,
+      "label": "Instagram",
+      "url": "https://www.instagram.com/kanish.pov"
+    },
+    {
+      "show": true,
+      "label": "LinkedIn",
+      "url": "https://www.linkedin.com/in/kanish-sridhar"
+    },
+    {
+      "show": true,
+      "label": "GitHub",
+      "url": "https://github.com/Kanish2002"
+    },
+    {
+      "show": true,
+      "label": "LeetCode",
+      "url": "https://leetcode.com/u/kanish2208"
+    }
+  ],
+  "hero": {
+    "location": "Chennai, India",
+    "role": "Java backend engineer for trading and payments",
+    "intro": "I build trading and digital-wallet services with Java, Spring Boot, Kafka and Redis, with a focus on reliable order flows, payment workflows and event-driven systems.",
+    "caption": "A simulated market drawn as land. Move across it to press the sand, or click to send a ripple."
+  },
+  "guide": {
+    "top": "Hi, I'm Kanish! Go on, poke the terrain.",
+    "market": "Click the top half to push the price up, the bottom to pull it down.",
+    "experience": "Scroll, and we'll travel through my work together.",
+    "results": "Two problems I'm proud of solving.",
+    "systems": "Pick a system and see how I think about it.",
+    "projects": "These are real apps. Have a go!",
+    "research": "This is where my love of terrain began.",
+    "recognition": "Scramble the cube. I'll wait.",
+    "contact": "Let's talk!"
+  },
+  "metrics": [
+    {
+      "show": true,
+      "value": "35–50%",
+      "label": "API latency reduction",
+      "detail": "Redis caching and compression"
+    },
+    {
+      "show": true,
+      "value": "~600/sec",
+      "label": "Market ticks ingested",
+      "detail": "With retry and backpressure handling"
+    },
+    {
+      "show": true,
+      "value": "3.5+ years",
+      "label": "Backend engineering",
+      "detail": "Trading, wallets and payments"
+    },
+    {
+      "show": true,
+      "value": "9.48 / 10",
+      "label": "B.Tech CGPA",
+      "detail": "Best Outgoing Student, IT department"
+    }
+  ],
+  "statement": "Orders arrive out of sequence. Feeds burst. Payments fail halfway. I design backend systems that stay correct when all of it happens at once.",
+  "contact": {
+    "heading": "Let's build something fast and reliable.",
+    "text": "Happy to talk about Java backends, trading systems, payments and distributed architecture. Based in Chennai, India.",
+    "form": "https://formsubmit.co/ajax/{email}"
+  },
+  "footer": "Java, Spring Boot, Kafka, trading systems and digital-wallet workflows."
+}

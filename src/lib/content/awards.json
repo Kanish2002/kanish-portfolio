@@ -1,0 +1,35 @@
+{
+  "heading": "Recognition",
+  "items": [
+    {
+      "show": true,
+      "name": "Dr. APJ Abdul Kalam Award",
+      "by": "Best Engineering College Student, awarded by IEI",
+      "text": "For academic standing, research and inter-college competition results."
+    },
+    {
+      "show": true,
+      "name": "ISTE Best Student Award",
+      "by": "Indian Society for Technical Education",
+      "text": "For excellence in engineering education and technical symposium performance."
+    },
+    {
+      "show": true,
+      "name": "Best Outgoing Student",
+      "by": "Department of Information Technology",
+      "text": "For a 9.48/10 CGPA and leading technical initiatives."
+    },
+    {
+      "show": true,
+      "name": "Chairman, Sona Programming Club",
+      "by": "Leadership",
+      "text": "Ran inter-college coding contests, problem-solving bootcamps and hackathons, and mentored 300+ juniors."
+    },
+    {
+      "show": true,
+      "name": "Speedcubing, 3x3 to 7x7",
+      "by": "Off the clock",
+      "text": "Competitive puzzle solving that trains look-ahead and fast pattern recognition."
+    }
+  ]
+}

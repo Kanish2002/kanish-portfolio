@@ -1,12 +1,37 @@
 # Kanish S — Java Backend Engineer
 
-Personal engineering portfolio for Kanish S, focused on low-latency trading systems, banking, payments, and distributed event-driven architecture.
+Personal portfolio: a simulated order book drawn as 3D terrain, and a career timeline you walk through on a ridge.
 
 ## Built with
 
-- SvelteKit and TypeScript
-- Tailwind CSS
-- Static generation for fast, portable deployment
+- SvelteKit and TypeScript, statically generated
+- three.js for the 3D scenes in `src/lib/three/` (terrain, career ridge, candlesticks, cube), loaded after the page text
+- `src/lib/face.ts` for the moving portrait: it plays the eye, lid, brow and mouth frames in `static/me/face.webp` over the flat outfit pictures
+- Sveltia CMS for private editing at `/admin`
+
+## Edit the content
+
+All text and settings live in `src/lib/content/*.json`. Change them there, or use the private editor at `/admin`. Each save is a commit to `main`, which redeploys the site.
+
+**Switches and defaults** in the editor turns whole sections on or off and sets the default colour theme and outfits. Every job, project, result, award, number and profile link also has its own *Show on the site* switch. Hidden entries stay in the file.
+
+When you add a new field to a content file, add it to `static/admin/config.yml` too.
+
+### Signing in
+
+- **Sign In with GitHub** goes through `api/auth.js`, which lets in only the account named at the top of that file. Set it up once:
+  1. On GitHub, open Settings, Developer settings, OAuth Apps, New OAuth app. Homepage URL: `https://kanish-s-portfolio.vercel.app`. Authorization callback URL: `https://kanish-s-portfolio.vercel.app/api/auth`.
+  2. In Vercel, open the project's Settings, Environment Variables, and add `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` from that app. Redeploy.
+- **Sign In Using Access Token** works without any setup. Follow its link to create a fine-grained token limited to this repository, with **Contents: Read and write**. The token stays in that browser, so sign out on shared computers.
+- **On your own computer**, run `npm run dev`, open `/admin` in Chrome or Edge, choose **Work with Local Repository** and pick this folder. No login is needed, and nothing is published until you commit.
+
+If the site's address changes, update it in `static/admin/config.yml` and in the GitHub app.
+
+## Contact form
+
+The form posts to [FormSubmit](https://formsubmit.co), which emails each message to the address in `site.json`. It needs no account or key, but the address has to be confirmed once: send yourself a message from the live site, then click the link FormSubmit emails you. Until then, and whenever the service is unreachable, the form offers to open the visitor's own email app with the message filled in.
+
+To use another service, change `contact.form` in `site.json` to its JSON endpoint.
 
 ## Run locally
 

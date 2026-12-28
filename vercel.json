@@ -1,5 +1,13 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "build",
-  "framework": "sveltekit"
+  "framework": "sveltekit",
+  "redirects": [
+    { "source": "/admin", "destination": "/admin/index.html", "permanent": false },
+    { "source": "/admin/", "destination": "/admin/index.html", "permanent": false }
+  ],
+  "headers": [
+    { "source": "/(me|logos|projects|uploads)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }] },
+    { "source": "/admin/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] }
+  ]
 }
