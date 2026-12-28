@@ -3,7 +3,7 @@
   "intro": "Scroll or drag to roll the marble along the ridge. Each stop is a place I have worked.",
   "jobs": [
     {
-      "show": true,
+      "show": false,
       "id": "m2p",
       "company": "M2P Fintech",
       "logo": "/logos/m2p.webp",
@@ -11,6 +11,7 @@
       "start": "2026-12-21",
       "end": "",
       "location": "",
+      "outfit": "blazer",
       "say": "I've just joined M2P Fintech as an SDE 2, working with credit cards.",
       "summary": "Working with credit cards as a Software Development Engineer 2.",
       "impact": "",
@@ -18,8 +19,7 @@
         "Credit Cards",
         "FinTech"
       ],
-      "steps": [],
-      "outfit": "blazer"
+      "steps": []
     },
     {
       "show": true,
@@ -30,12 +30,12 @@
       "start": "2026-08-01",
       "end": "",
       "location": "Salem",
+      "outfit": "black",
       "say": "I freelance for Symphozen Labs as a consultant system architect.",
       "summary": "Freelance system architecture consulting.",
       "impact": "",
       "tags": [],
-      "steps": [],
-      "outfit": "black"
+      "steps": []
     },
     {
       "show": true,
@@ -46,6 +46,7 @@
       "start": "2026-04-01",
       "end": "2026-07-31",
       "location": "Bengaluru",
+      "outfit": "navy",
       "say": "At Barq I worked on a digital wallet: cash-in, cash-out, P2P transfers, refunds and rollbacks.",
       "summary": "Worked across wallet, payments, accounting and settlement services for a digital wallet, including cash-in, cash-out, P2P transfers, refunds and rollbacks. Built backend APIs and Retool apps for the finance and operations teams.",
       "impact": "Transactional consistency across wallet services",
@@ -56,8 +57,7 @@
         "Core Banking",
         "Retool"
       ],
-      "steps": [],
-      "outfit": "navy"
+      "steps": []
     },
     {
       "show": true,
@@ -68,6 +68,7 @@
       "start": "2022-11-01",
       "end": "2026-02-28",
       "location": "Chennai",
+      "outfit": "plaid",
       "say": "I went from intern to senior here, building low-latency order systems for NSE and BSE.",
       "summary": "",
       "impact": "35–50% lower API latency, ~600 ticks/sec ingestion",
@@ -97,8 +98,7 @@
           "period": "Nov 2022 — Apr 2023",
           "text": "Supported Spring Boot services, internal trading tools, production debugging, PostgreSQL migrations and Linux deployments before converting to full-time."
         }
-      ],
-      "outfit": "plaid"
+      ]
     },
     {
       "show": true,
@@ -109,6 +109,7 @@
       "start": "2020-12-01",
       "end": "2023-04-30",
       "location": "Salem",
+      "outfit": "hoodie",
       "say": "In college I built an AR sandbox with a Kinect camera. It inspired the terrain behind me!",
       "summary": "Built an augmented reality sandbox with Azure Kinect DK, Python and OpenCV: real-time depth sensing, motion tracking and interactive terrain visualization.",
       "impact": "Led to a published research paper",
@@ -118,8 +119,7 @@
         "OpenCV",
         "Computer Vision"
       ],
-      "steps": [],
-      "outfit": "hoodie"
+      "steps": []
     },
     {
       "show": true,
@@ -130,6 +130,7 @@
       "start": "2021-03-01",
       "end": "2021-06-30",
       "location": "Salem",
+      "outfit": "olive",
       "say": "My first internship: I worked on a code editor that runs in your browser.",
       "summary": "Contributed to a browser-based code editor and simulator supporting HTML, CSS, JavaScript and React, with a focus on debugging, usability and platform stability.",
       "impact": "",
@@ -138,8 +139,7 @@
         "JavaScript",
         "HTML / CSS"
       ],
-      "steps": [],
-      "outfit": "olive"
+      "steps": []
     }
   ]
 }
