@@ -5,7 +5,7 @@ Personal portfolio: a simulated order book drawn as 3D terrain, and a career tim
 ## Built with
 
 - SvelteKit and TypeScript, statically generated
-- three.js for the 3D scenes in `src/lib/three/` (terrain, career ridge, candlesticks, cube), loaded after the page text. The land is coloured by height like the augmented reality sandbox in the Research section
+- three.js for the 3D scenes in `src/lib/three/` (terrain, career ridge, candlesticks, cube), loaded after the page text. The land is coloured by height like the augmented reality sandbox in the Research section, with moving water in the valleys and rain (`rain.ts`) where someone holds still
 - `src/lib/face.ts` for the moving portrait: it plays the eye, lid, brow and mouth frames in `static/me/face.webp` over the flat outfit pictures
 - Sveltia CMS for private editing at `/admin`
 - `static/share.jpg` is the picture people see when the link is shared. It shows the name and role, so replace it when those change

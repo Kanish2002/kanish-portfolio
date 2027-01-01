@@ -114,6 +114,11 @@ main:not(.paused) .seen .glint { animation-play-state: running; }
 .button.quiet { background: rgb(var(--surface) / 0.7); border-color: rgb(var(--outline)); color: rgb(var(--primary)); }
 .button.quiet:hover { border-color: rgb(var(--accent)); }
 .button.small { min-height: 2.5rem; padding-inline: 1rem; font-size: 0.9375rem; }
+/* Small buttons for the moving scenes. They keep their place until the scene is ready. */
+.control { flex: none; min-height: 2.75rem; padding: 0 1rem; border: 1px solid rgb(var(--outline)); border-radius: 0.5rem; background: rgb(var(--surface) / 0.8); color: inherit; font: inherit; font-size: 0.9375rem; cursor: pointer; }
+.control:hover { border-color: rgb(var(--accent)); }
+.control:disabled { opacity: 0.5; cursor: default; }
+.control:not(.ready) { visibility: hidden; }
 /* Shown only when the keyboard reaches it. */
 .skip { position: fixed; left: 1rem; top: -4rem; z-index: 30; padding: 0.75rem 1rem; border: 0; background: rgb(var(--accent)); color: rgb(var(--on-accent)); border-radius: 0.5rem; font: inherit; }
 .skip:focus { top: 0.75rem; }

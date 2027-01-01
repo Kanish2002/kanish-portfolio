@@ -1,8 +1,9 @@
+import { createRain, wetSand } from './rain';
 import { cssColor, stage } from './stage';
 import {
 	AmbientLight, BufferAttribute, BufferGeometry, CanvasTexture, Color, DataTexture, DirectionalLight, DoubleSide, FloatType, Fog, HalfFloatType, Line, LinearFilter, LinearMipmapLinearFilter,
 	LineBasicMaterial, LineSegments, Mesh, MeshStandardMaterial, OrthographicCamera, Plane, PlaneGeometry, Quaternion, Raycaster, RedFormat, RepeatWrapping, RGBAFormat, ShaderMaterial, SphereGeometry, SRGBColorSpace,
-	Vector2, Vector3, WebGLRenderTarget, type Texture, type WebGLRenderer
+	Vector2, Vector3, Vector4, WebGLRenderTarget, type Texture, type WebGLRenderer
 } from 'three';
 import { depthHeight } from '$lib/market';
 
@@ -60,6 +61,7 @@ const SAND_COLOURS = {
 	day: [0x0a4fc4, 0x0f74dc, 0x1b97ea, 0x4cc6ee, 0x37cf45, 0x5fdc3c, 0xf4e033, 0xf0a04b, 0xe0713a, 0xb8452a]
 };
 const BANDS = SAND_COLOURS.night.length;
+const SEA = 4; // the first four colours are water
 const projector = /* glsl */ `
 	uniform vec3 uBands[${BANDS}], uSums[${BANDS}]; // each colour, and all the colours below it added up
 	uniform vec3 uScale; // height where the colours start, bands per unit of height, how much that thins out higher up
@@ -139,6 +141,15 @@ const surfaceShader = /* glsl */ `
 		uniform sampler2D uGrain;
 		uniform float uFlow; // how far the land has travelled, so the grains travel with it
 	#endif
+	#if defined(WATER) || defined(RAIN)
+		uniform sampler2D uRipples;
+		uniform float uTime;
+	#endif
+	#ifdef RAIN
+		${wetSand}
+	#else
+		const float uFlood = 0.0;
+	#endif
 	uniform vec3 uBg, uBase, uLeft, uRight;
 	uniform vec3 uGlow; // x, z, strength
 	uniform float uFogNear, uFogFar, uSide, uSweep;
@@ -180,6 +191,11 @@ const surfaceShader = /* glsl */ `
 			vec2 at = bandAt(height);
 			float level = at.x, span = grow * at.y;
 			vec3 land = project(level, span);
+			float deep = ${SEA}.0 + uFlood - level; // how far under water, in bands
+			#ifdef RAIN
+				// Water that has risen covers the lowest green.
+				if (uRaining > 0.0) land = mix(land, uBands[${SEA - 1}], smoothstep(0.0, max(span, 0.03), deep) * smoothstep(-0.02, 0.02, level - ${SEA}.0));
+			#endif
 			span *= uDensity;
 			vec3 tint = land * 1.6 + 0.12; // light on it keeps its colour
 			// The finer grains only show up close; from further away they blur into an even tone.
@@ -189,6 +205,54 @@ const surfaceShader = /* glsl */ `
 			float minor = contour(level * 2.0, span * 2.0, 0.6) * 0.3 * (1.0 - smoothstep(0.2, 0.5, span * 2.0));
 			float major = contour(level, span, 1.0) * (1.0 - smoothstep(0.12, 0.4, span));
 			c *= 1.0 - max(minor, major) * smoothstep(0.02, 0.13, vFacing) * mix(0.72, 0.6, paper);
+			#if defined(WATER) || defined(RAIN)
+				vec2 dx = dFdx(vPos.xz), dy = dFdy(vPos.xz);
+			#endif
+			#ifdef RAIN
+				float cover = 0.0; // how much of the cloud is overhead
+				if (uRaining > 0.0) {
+					float wet = wetAt(vPos.xz);
+					vec2 under = vPos.xz - uCloud.xz;
+					cover = uCloud.w * exp(-dot(under, under) * 0.3);
+					// Damp sand is darker, and so is the land below the cloud.
+					c *= 1.0 - 0.24 * smoothstep(0.02, 0.3, wet) - 0.3 * cover;
+					if (wet > 0.16 && deep < 0.0) {
+						// Where enough water runs together it becomes a stream.
+						float stream = smoothstep(0.16, 0.42, wet) * (1.0 - smoothstep(-0.05, 0.0, deep));
+						// Ripples that run downhill: two copies take turns, so neither is ever stretched far.
+						vec2 down = -vSlope / max(length(vSlope), 0.1) * 0.4;
+						float turn = fract(uTime * 1.1), other = fract(uTime * 1.1 + 0.5);
+						float glimmer = mix(
+							textureGrad(uRipples, spot * 0.6 - down * turn, dx * 0.6, dy * 0.6).r,
+							textureGrad(uRipples, spot * 0.6 + 0.37 - down * other, dx * 0.6, dy * 0.6).r, abs(turn * 2.0 - 1.0));
+						vec3 brook = uBands[${SEA - 1}] * mix(0.5 + light * 0.55, 0.9, paper);
+						c = mix(c, brook, stream * 0.74) + vec3(0.5, 0.8, 1.0) * stream * (glimmer * 0.55 + (1.0 - stream) * 0.35);
+					}
+				}
+			#endif
+			#ifdef WATER
+				if (deep > 0.0) {
+					float soft = textureGrad(uRipples, spot * 0.1 + uTime * vec2(0.011, 0.017), dx * 0.1, dy * 0.1).g;
+					// Light plays on the bottom: two nets drift over each other, and only where both are bright does it show.
+					float net = min(
+						textureGrad(uRipples, spot * 0.2 + uTime * vec2(0.021, 0.013) + soft * 0.08, dx * 0.2, dy * 0.2).r,
+						textureGrad(uRipples, spot.yx * 0.3 - uTime * vec2(0.016, 0.023), dx.yx * 0.3, dy.yx * 0.3).r);
+					// Small waves roll in, steep toward the shore, and end in foam.
+					float roll = fract(deep * 1.4 + uTime * 0.17 + soft * 1.3);
+					float wave = smoothstep(0.0, 0.07, roll) * (1.0 - smoothstep(0.07, 0.5, roll)) * exp(-deep * 1.2) * (1.0 - smoothstep(0.1, 0.3, span));
+					float foam = smoothstep(0.0, span, deep) * (1.0 - smoothstep(0.03, 0.08 + 0.2 * soft, deep));
+					c += tint * (net * mix(0.75, 0.3, min(1.0, deep * 0.3)) + wave * 0.5);
+					c = mix(c, vec3(0.86, 0.95, 1.0), foam * 0.8);
+					#ifdef RAIN
+						// Every drop that lands on water sends out a small ring.
+						if (cover > 0.02) {
+							vec4 cell = textureGrad(uRipples, spot * 0.34, dx * 0.34, dy * 0.34);
+							float age = fract(uTime * 1.15 + cell.a * 7.0), ring = abs(cell.b - age * 0.5);
+							c += tint * (1.0 - smoothstep(0.02, 0.07, ring)) * (1.0 - age) * cover * 1.3;
+						}
+					#endif
+				}
+			#endif
 			float line = 0.0;
 		#else
 			vec3 tint = mix(uLeft, uRight, smoothstep(-0.5, 0.5, vPos.x) * step(0.0, uSide));
@@ -269,6 +333,8 @@ const makeUniforms = () => ({
 	uLand: { value: null as Texture | null }, uFine: { value: null as Texture | null }, uLandSize: { value: new Vector3(1, 1, 0) }, uRow: { value: 1 },
 	uBg: { value: new Color() }, uBase: { value: new Color() }, uLeft: { value: new Color() }, uRight: { value: new Color() },
 	uBands: { value: new Float32Array(BANDS * 3) }, uSums: { value: new Float32Array(BANDS * 3) }, uScale: { value: new Vector3(0, 1, 0) }, uGrain: { value: null as Texture | null }, uFlow: { value: 0 },
+	uRipples: { value: null as Texture | null }, uTime: { value: 0 },
+	uWet: { value: null as Texture | null }, uCloud: { value: new Vector4(0, 0, 0, 0) }, uRaining: { value: 0 }, uFlood: { value: 0 }, uFlowed: { value: 0 },
 	uDensity: { value: 1 }, uFront: { value: 1e6 }, uFogNear: { value: 12 }, uFogFar: { value: 30 }, uSide: { value: -1 }
 });
 
@@ -302,6 +368,40 @@ const sandGrain = (renderer: WebGLRenderer) => {
 	texture.minFilter = LinearMipmapLinearFilter;
 	texture.generateMipmaps = true;
 	texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+	texture.needsUpdate = true;
+	return texture;
+};
+
+/**
+ * One small seamless picture that all the water is made from: a net of light (red), soft unevenness (green), and round
+ * cells for rings (blue: distance from the middle, alpha: a number of its own for each cell).
+ */
+const rippleTexture = () => {
+	const size = 128, across = 6, pixels = new Uint8Array(size * size * 4);
+	let seed = 29;
+	const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+	const cells = Array.from({ length: across * across }, () => [0.15 + random() * 0.7, 0.15 + random() * 0.7, random()]);
+	const waves = Array.from({ length: 9 }, () => [Math.ceil(random() * 3) * (random() < 0.5 ? -1 : 1), Math.ceil(random() * 3), random() * 6.283]);
+	for (let y = 0, p = 0; y < size; y++) for (let x = 0; x < size; x++) {
+		const u = (x / size) * across, v = (y / size) * across;
+		let near = 9, next = 9, own = 0;
+		for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) {
+			const cx = Math.floor(u) + i, cy = Math.floor(v) + j;
+			const [ox, oy, id] = cells[((cy + across) % across) * across + ((cx + across) % across)];
+			const d = Math.hypot(cx + ox - u, cy + oy - v);
+			if (d < near) { next = near; near = d; own = id; } else if (d < next) next = d;
+		}
+		const soft = waves.reduce((sum, [a, b, turn]) => sum + Math.sin(((x * a + y * b) / size) * 6.283 + turn), 0) / waves.length;
+		pixels[p++] = 255 * Math.max(0, 1 - (next - near) / 0.42) ** 2;
+		pixels[p++] = 255 * (0.5 + soft * 0.5);
+		pixels[p++] = 255 * Math.min(1, near);
+		pixels[p++] = 255 * own;
+	}
+	const texture = new DataTexture(pixels, size, size, RGBAFormat);
+	texture.wrapS = texture.wrapT = RepeatWrapping;
+	texture.magFilter = LinearFilter;
+	texture.minFilter = LinearMipmapLinearFilter;
+	texture.generateMipmaps = true;
 	texture.needsUpdate = true;
 	return texture;
 };
@@ -370,10 +470,12 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** Hero: the order book scrolls away as terrain, and settles into a front-on depth chart as `progress` nears 1. */
-export function createBookTerrain(canvas: HTMLCanvasElement, still: boolean, sandbox: boolean) {
+export function createBookTerrain(canvas: HTMLCanvasElement, { still, sandbox, water, rain: rainy }: { still: boolean; sandbox: boolean; water: boolean; rain: boolean }) {
 	const uniforms = makeUniforms();
 	uniforms.uScale.value.set(-0.22, 2.17, 0);
 	const look: Record<string, string> = sandbox ? { SANDBOX: '' } : {};
+	if (sandbox && water) look.WATER = '';
+	if (sandbox && rainy && !still) look.RAIN = '';
 	const small = window.innerWidth < 760;
 	const cols = small ? 100 : 190;
 	const rows = small ? 90 : 140;
@@ -465,12 +567,14 @@ export function createBookTerrain(canvas: HTMLCanvasElement, still: boolean, san
 		shown += (progress - shown) * (still ? 1 : 1 - Math.exp(-dt * 6));
 		if (running) {
 			clock += dt;
+			uniforms.uTime.value += dt;
 			while (clock > rowTime) { clock -= rowTime; nextRow(settle); }
 		}
 		const fraction = clock / rowTime;
 		surfaceMesh.position.z = -fraction * dz;
 		uniforms.uFlow.value = ((steps + fraction) * dz) % 10;
 		frontEdge(fraction);
+		if (running) rain?.step(dt, (steps + fraction) * dz);
 		uniforms.uPointer.value.lerp(target, 1 - Math.exp(-dt * 7));
 		uniforms.uGlow.value.copy(uniforms.uPointer.value);
 		for (const drop of drops) drop.z += dt;
@@ -506,11 +610,25 @@ export function createBookTerrain(canvas: HTMLCanvasElement, still: boolean, san
 	const land = landTexture(data, cols, ring, uniforms, surfaceMesh.material, s.renderer);
 	land.texture.onUpdate = () => { sent = true; };
 	if (sandbox) uniforms.uGrain.value = sandGrain(s.renderer);
+	if ('WATER' in look || 'RAIN' in look) uniforms.uRipples.value = rippleTexture();
 	const pool = new WebGLRenderTarget(256, 256, { type: HalfFloatType, depthBuffer: false });
 	uniforms.uPond.value = pool.texture;
 	const pond = filler(s.renderer, pool, { uDrops: uniforms.uDrops, uDropCount: uniforms.uDropCount }, pondShader);
 	pond.prepare();
 	uniforms.uRow.value = dz;
+
+	const place = { h: 0, x: 0, z: 0 };
+	/** Height and slope of the land at a place on the screen's side, as it is drawn right now. */
+	const survey = (x: number, z: number) => {
+		const c = Math.max(0, Math.min(cols - 1.001, (x / width + 0.5) * (cols - 1))), r = Math.max(0, Math.min(rows - 1.001, (front - z) / dz + 1 - clock / rowTime));
+		const i = Math.floor(c), j = Math.floor(r), fx = c - i, fz = r - j, near = at(j) + i * 4, far = at(j + 1) + i * 4;
+		const a = (1 - fx) * (1 - fz) * uniforms.uAmp.value, b = fx * (1 - fz) * uniforms.uAmp.value, d = (1 - fx) * fz * uniforms.uAmp.value, e = fx * fz * uniforms.uAmp.value;
+		place.h = data[near] * a + data[near + 4] * b + data[far] * d + data[far + 4] * e;
+		place.x = data[near + 1] * a + data[near + 5] * b + data[far + 1] * d + data[far + 5] * e;
+		place.z = data[near + 2] * a + data[near + 6] * b + data[far + 2] * d + data[far + 6] * e;
+		return place;
+	};
+	const rain = 'RAIN' in look ? createRain(s.renderer, s.scene, uniforms, survey, SEA / uniforms.uScale.value.y + uniforms.uScale.value.x, small) : undefined;
 	s.start();
 
 	const ray = new Raycaster();
@@ -537,7 +655,11 @@ export function createBookTerrain(canvas: HTMLCanvasElement, still: boolean, san
 			} else target.z = 0;
 			s.wake();
 		},
-		dispose() { land.dispose(); pond.dispose(); uniforms.uGrain.value?.dispose(); s.dispose(); }
+		/** Where the pointer or finger rests, or null. Rest there long enough and it rains. */
+		hold(at: { x: number; y: number } | null, finger = false) { rain?.hold(at && find(at) ? { x: hit.x, z: hit.z } : null, finger); s.wake(); },
+		/** A few seconds of rain, somewhere in plain view. */
+		pour() { if (find({ x: 0.45, y: -0.22 })) rain?.pour({ x: hit.x, z: hit.z }); s.wake(); },
+		dispose() { land.dispose(); pond.dispose(); rain?.dispose(); uniforms.uGrain.value?.dispose(); uniforms.uRipples.value?.dispose(); s.dispose(); }
 	};
 }
 

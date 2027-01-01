@@ -127,6 +127,18 @@ collections:
                 widget: boolean
                 default: true
                 required: false
+              - name: water
+                label: "Moving water in the valleys"
+                widget: boolean
+                default: true
+                required: false
+                hint: "Ripples, foam and light in the blue parts of the opening land. Only with the sandbox colours."
+              - name: rain
+                label: "Rain when someone holds still"
+                widget: boolean
+                default: true
+                required: false
+                hint: "Also shows the 'Make it rain' button. Only with the sandbox colours."
               - name: proof
                 label: "Line of proof on the opening screen"
                 widget: boolean

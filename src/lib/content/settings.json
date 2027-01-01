@@ -25,6 +25,8 @@
   },
   "show": {
     "terrain": true,
+    "water": true,
+    "rain": true,
     "proof": true,
     "character": true,
     "market": true,

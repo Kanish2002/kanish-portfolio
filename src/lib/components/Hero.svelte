@@ -10,39 +10,54 @@
 
 	// The sandbox paints the land in bright colours, so the words over it get some shade.
 	const sandbox = show.terrain && look.land === 'sandbox';
+	const rain = sandbox && show.rain;
 	let section: HTMLElement;
 	let canvas: HTMLCanvasElement;
 	let ready = $state(false);
 	let still = $state(false);
 	let away = $state(false);
-	let words = $state(site.hero.caption);
+	let words: HTMLElement;
+	let caption = $state(site.hero.caption);
 	let terrain = $state.raw<ReturnType<typeof import('$lib/three/terrain').createBookTerrain>>();
 	// Land that stands still cannot be pressed, so only the first sentence is true there.
-	const caption = $derived(still || scenes.flat ? (/^.*?[.!?](?=\s|$)/.exec(words)?.[0] ?? words) : words);
+	const hint = $derived(still || scenes.flat ? (/^.*?[.!?](?=\s|$)/.exec(caption)?.[0] ?? caption) : rain ? `${caption} Hold still and it rains.` : caption);
 
 	$effect(() => terrain?.setRunning(!scenes.paused));
 
 	onMount(() => {
 		if (!show.terrain) return;
-		words = forTouch(words);
+		caption = forTouch(caption);
 		let gone = false;
 		let rest = () => {};
 		still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-		const scroll = () => { if (!still) terrain?.setProgress(Math.min(1, Math.max(0, scrollY / (section.offsetHeight * 0.75)))); };
+		const scroll = () => {
+			if (still) return;
+			terrain?.setProgress(Math.min(1, Math.max(0, scrollY / (section.offsetHeight * 0.75))));
+			terrain?.hold(null);
+		};
 		const at = (event: PointerEvent) => {
 			const box = canvas.getBoundingClientRect();
 			return { x: ((event.clientX - box.left) / box.width) * 2 - 1, y: 1 - ((event.clientY - box.top) / box.height) * 2 };
 		};
-		const move = (event: PointerEvent) => { if (!still) terrain?.point(at(event)); };
-		const press = (event: PointerEvent) => {
-			if (still || (event.target as Element).closest('a, button')) return;
-			terrain?.ripple(at(event));
+		const control = (event: PointerEvent) => Boolean((event.target as Element).closest('a, button'));
+		// A mouse left lying on the words or on a button is not asking for rain. A finger held down is, wherever it is.
+		const reading = (event: PointerEvent) => control(event) || (event.pointerType !== 'touch' && event.clientX < words.getBoundingClientRect().right);
+		const move = (event: PointerEvent) => {
+			if (still) return;
+			terrain?.point(at(event));
+			terrain?.hold(reading(event) ? null : at(event), event.pointerType === 'touch');
 		};
-		const leave = () => terrain?.point(null);
+		const press = (event: PointerEvent) => {
+			if (still || control(event)) return;
+			terrain?.ripple(at(event));
+			if (event.pointerType === 'touch') terrain?.hold(at(event), true);
+		};
+		const lift = (event: PointerEvent) => { if (event.pointerType === 'touch') terrain?.hold(null); };
+		const leave = () => { terrain?.point(null); terrain?.hold(null); };
 		// The text is already on the page; the 3D code loads after it.
 		import('$lib/three/terrain').then(({ createBookTerrain }) => {
 			if (gone) return;
-			terrain = createBookTerrain(canvas, still, sandbox);
+			terrain = createBookTerrain(canvas, { still, sandbox, water: show.water, rain });
 			ready = true;
 			// The land is drawn from the simulated market, so it keeps that running too.
 			if (!still) rest = live();
@@ -54,6 +69,7 @@
 		addEventListener('scroll', scroll, { passive: true });
 		section.addEventListener('pointermove', move, { passive: true });
 		section.addEventListener('pointerdown', press, { passive: true });
+		section.addEventListener('pointerup', lift);
 		section.addEventListener('pointerleave', leave);
 		section.addEventListener('pointercancel', leave);
 		return () => { gone = true; rest(); removeEventListener('scroll', scroll); terrain?.dispose(); };
@@ -68,14 +84,20 @@
 		<p class="role">{site.hero.role}</p>
 		{#if site.hero.location}<p class="place">{site.hero.location}</p>{/if}
 		{#if show.proof && site.hero.proof}<p class="proof">{site.hero.proof}{#if show.results}{' '}<a href="#results">See results</a>{/if}</p>{/if}
-		<p class="intro">{site.hero.intro}</p>
+		<p class="intro" bind:this={words}>{site.hero.intro}</p>
 		<div class="actions">
 			{#if show.experience}<a class="button" href="#experience">Travel through my work</a>{/if}
 			<a class="button quiet" href="#contact">Get in touch</a>
 		</div>
 	</div>
 	<div class="wrap caption">
-		{#if show.terrain}<p>{caption}</p><Pause ready={ready && !still} />{/if}
+		{#if show.terrain}
+			<p>{hint}</p>
+			<div class="moves">
+				<Pause ready={ready && !still} />
+				{#if rain}<button type="button" class="control" class:ready={ready && !still} disabled={scenes.paused} onclick={() => terrain?.pour()}>Make it rain</button>{/if}
+			</div>
+		{/if}
 	</div>
 </section>
 
@@ -98,7 +120,7 @@
 	.away h1 b { animation-play-state: paused; }
 	@keyframes glint { 0% { background-position: 100% 0; } 28%, 100% { background-position: 0 0; } }
 	.role { max-width: 24ch; margin: 1.4rem 0 0; font-size: clamp(1.375rem, 2.3vw, 2rem); font-weight: 600; line-height: 1.18; letter-spacing: -0.025em; color: rgb(var(--primary)); text-wrap: balance; }
-	.place { margin: 0.7rem 0 0; }
+	.place { margin: 0.7rem 0 0; color: rgb(var(--primary)); }
 	.proof { max-width: 32rem; margin: 0.9rem 0 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.45; color: rgb(var(--primary)); }
 	/* The land is too colourful behind it for a link in the theme's colour. */
 	.proof a { padding-block: 0.6rem; text-decoration: underline 2px rgb(var(--accent)); text-underline-offset: 0.3em; white-space: nowrap; }
@@ -107,11 +129,12 @@
 	.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.6rem; }
 	.caption { position: relative; z-index: 1; display: flex; align-items: end; gap: 1rem 2rem; padding-block: 2rem 1.75rem; padding-right: max(var(--gutter), 17rem); }
 	.caption p { max-width: 29rem; margin: 0; font-size: 0.9375rem; line-height: 1.5; }
+	.moves { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 	@media (max-width: 760px) {
 		h1 { font-size: 21vw; }
 		.sandbox .copy::before { left: -55%; bottom: 1.5rem; width: 210%; height: 30rem; }
 		.sandbox .caption::before { content: ''; position: absolute; z-index: -1; inset: -1rem 0 0; background: linear-gradient(transparent, rgb(var(--surface) / 0.66) 30%); }
-		.caption { flex-direction: column; align-items: start; padding-right: 8rem; }
+		.caption { flex-direction: column; align-items: start; padding-right: 7rem; }
 	}
 	/* Short phones: both buttons stay in the first view. */
 	@media (max-width: 760px) and (max-height: 720px) {
