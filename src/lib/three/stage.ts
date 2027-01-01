@@ -176,6 +176,8 @@ export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRender
 				}
 			});
 			renderer.dispose();
+			// Browsers keep only a few 3D pictures alive at once, so give this one back right away.
+			renderer.forceContextLoss();
 		}
 	};
 }

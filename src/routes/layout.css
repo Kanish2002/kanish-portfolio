@@ -40,8 +40,9 @@
   --error: 255 180 171; --error-container: 147 0 10; --on-error: 105 0 5; --on-error-container: 255 218 214; --inverse-surface: 242 226 218; --inverse-on-surface: 54 42 36; --shadow: 0 0 0;
 }
 
+/* "only" keeps Safari from darkening a light theme around the 3D scenes. */
 :root[data-theme='arctic'] {
-  color-scheme: light;
+  color-scheme: light only;
   --surface: 244 248 252; --surface-lowest: 255 255 255; --surface-low: 233 240 247; --surface-container: 225 234 243; --surface-high: 213 224 235; --surface-highest: 198 212 225; --surface-bright: 255 255 255;
   --primary: 10 34 52; --on-surface: 18 36 51; --on-surface-variant: 57 78 94; --outline: 91 116 134; --outline-variant: 181 199 211;
   --accent: 0 112 149; --primary-fixed: 155 226 255; --primary-fixed-dim: 0 142 188; --on-accent: 255 255 255; --on-primary: 255 255 255; --on-primary-fixed-variant: 0 78 104; --inverse-primary: 103 213 255;
@@ -51,7 +52,7 @@
 }
 
 :root[data-theme='rose'] {
-  color-scheme: light;
+  color-scheme: light only;
   --surface: 255 247 250; --surface-lowest: 255 255 255; --surface-low: 250 236 242; --surface-container: 245 227 236; --surface-high: 236 215 225; --surface-highest: 224 200 212; --surface-bright: 255 255 255;
   --primary: 48 22 35; --on-surface: 50 30 40; --on-surface-variant: 91 63 77; --outline: 125 92 108; --outline-variant: 211 184 198;
   --accent: 180 28 88; --primary-fixed: 255 217 229; --primary-fixed-dim: 220 67 119; --on-accent: 255 255 255; --on-primary: 255 255 255; --on-primary-fixed-variant: 132 0 56; --inverse-primary: 255 177 204;
@@ -106,13 +107,18 @@ h2 { max-width: 18ch; font-size: clamp(2.25rem, 5.2vw, 4.25rem); line-height: 1.
 .panel { border: 1px solid rgb(var(--outline-variant)); border-radius: 1.1rem; background: rgb(var(--surface-low)); }
 /* Headline numbers catch the same light as they scroll through the view. */
 .glint { background: linear-gradient(105deg, rgb(var(--accent)) 40%, rgb(var(--primary)) 50%, rgb(var(--accent)) 60%) 100% 0 / 300% 100%; background-clip: text; -webkit-text-fill-color: transparent; animation: glint 6s ease-in-out infinite paused; }
-.seen .glint { animation-play-state: running; }
+main:not(.paused) .seen .glint { animation-play-state: running; }
 @keyframes glint { 0% { background-position: 100% 0; } 30%, 100% { background-position: 0 0; } }
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0 1.4rem; border: 1px solid rgb(var(--accent)); border-radius: 0.5rem; background: rgb(var(--accent)); color: rgb(var(--on-accent)); font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color 0.2s, border-color 0.2s; }
 .button:hover { background: rgb(var(--primary-fixed-dim)); }
 .button.quiet { background: rgb(var(--surface) / 0.7); border-color: rgb(var(--outline)); color: rgb(var(--primary)); }
 .button.quiet:hover { border-color: rgb(var(--accent)); }
 .button.small { min-height: 2.5rem; padding-inline: 1rem; font-size: 0.9375rem; }
+/* Shown only when the keyboard reaches it. */
+.skip { position: fixed; left: 1rem; top: -4rem; z-index: 30; padding: 0.75rem 1rem; border: 0; background: rgb(var(--accent)); color: rgb(var(--on-accent)); border-radius: 0.5rem; font: inherit; }
+.skip:focus { top: 0.75rem; }
+/* For screen readers only. */
+.unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* When the theme changes by itself, the old colours fade into the new ones. */
 ::view-transition { pointer-events: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 1.4s; }

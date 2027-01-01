@@ -3,13 +3,14 @@
 	import { look, site } from '$lib/content';
 	import { createFace, loadFace, type LivingFace } from '$lib/face';
 	import { inview } from '$lib/inview';
+	import { scenes } from '$lib/scenes.svelte';
 
 	// A calm, neutral portrait. He blinks and his eyes follow the pointer; nothing else about the face changes.
 	let near = $state(false);
-	let seen = false;
+	let seen = $state(false);
 	let card: HTMLElement;
 	let canvas: HTMLCanvasElement;
-	let face: LivingFace | undefined;
+	let face = $state.raw<LivingFace>();
 
 	const lean = (x: number, y: number) => {
 		card.style.setProperty('--tx', x.toFixed(3));
@@ -22,8 +23,8 @@
 	const arrive = (now: boolean) => {
 		seen = now;
 		if (now) near = true;
-		face?.setRunning(now);
 	};
+	$effect(() => face?.setRunning(seen && !scenes.paused));
 
 	onMount(() => {
 		let gone = false;
@@ -36,7 +37,6 @@
 			loadFace().then((picture) => {
 				if (gone) return;
 				face = createFace(canvas, picture, still);
-				face.setRunning(seen);
 			}, (error) => console.info('Moving portrait unavailable, showing the picture.', error));
 		}, { rootMargin: '100% 0px' });
 		ahead.observe(card);

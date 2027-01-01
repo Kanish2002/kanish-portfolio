@@ -3,6 +3,9 @@
 	import { look, show, site } from '$lib/content';
 	import { live } from '$lib/market';
 	import { inview } from '$lib/inview';
+	import { scenes } from '$lib/scenes.svelte';
+	import { forTouch } from '$lib/touch';
+	import Pause from './Pause.svelte';
 	import Socials from './Socials.svelte';
 
 	// The sandbox paints the land in bright colours, so the words over it get some shade.
@@ -10,15 +13,18 @@
 	let section: HTMLElement;
 	let canvas: HTMLCanvasElement;
 	let ready = $state(false);
-	let still = $state(true);
-	let playing = $state(true);
+	let still = $state(false);
 	let away = $state(false);
-	let terrain: ReturnType<typeof import('$lib/three/terrain').createBookTerrain> | undefined;
+	let words = $state(site.hero.caption);
+	let terrain = $state.raw<ReturnType<typeof import('$lib/three/terrain').createBookTerrain>>();
+	// Land that stands still cannot be pressed, so only the first sentence is true there.
+	const caption = $derived(still || scenes.flat ? (/^.*?[.!?](?=\s|$)/.exec(words)?.[0] ?? words) : words);
 
-	const toggle = () => { playing = !playing; terrain?.setRunning(playing); };
+	$effect(() => terrain?.setRunning(!scenes.paused));
 
 	onMount(() => {
 		if (!show.terrain) return;
+		words = forTouch(words);
 		let gone = false;
 		let rest = () => {};
 		still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -41,7 +47,10 @@
 			// The land is drawn from the simulated market, so it keeps that running too.
 			if (!still) rest = live();
 			scroll();
-		}).catch((error) => console.info('3D hero unavailable, showing the plain version.', error));
+		}).catch((error) => {
+			scenes.flat = true;
+			console.info('3D hero unavailable, showing the plain version.', error);
+		});
 		addEventListener('scroll', scroll, { passive: true });
 		section.addEventListener('pointermove', move, { passive: true });
 		section.addEventListener('pointerdown', press, { passive: true });
@@ -51,13 +60,14 @@
 	});
 </script>
 
-<section id="top" class:away class:sandbox bind:this={section} use:inview={(seen) => (away = !seen)}>
+<section id="top" class:away={away || scenes.paused} class:sandbox bind:this={section} use:inview={(seen) => (away = !seen)}>
 	<canvas bind:this={canvas} class:ready aria-hidden="true"></canvas>
 	<div class="wrap copy">
 		<div class="social"><Socials /></div>
 		<h1><span>Hi, I'm</span> <b>{site.name}</b></h1>
 		<p class="role">{site.hero.role}</p>
 		{#if site.hero.location}<p class="place">{site.hero.location}</p>{/if}
+		{#if show.proof && site.hero.proof}<p class="proof">{site.hero.proof}{#if show.results}{' '}<a href="#results">See results</a>{/if}</p>{/if}
 		<p class="intro">{site.hero.intro}</p>
 		<div class="actions">
 			{#if show.experience}<a class="button" href="#experience">Travel through my work</a>{/if}
@@ -65,8 +75,7 @@
 		</div>
 	</div>
 	<div class="wrap caption">
-		{#if show.terrain}<p>{site.hero.caption}</p>{/if}
-		{#if ready && !still}<button type="button" onclick={toggle}>{playing ? 'Pause' : 'Play'} terrain</button>{/if}
+		{#if show.terrain}<p>{caption}</p><Pause ready={ready && !still} />{/if}
 	</div>
 </section>
 
@@ -75,7 +84,7 @@
 	section::after { content: ''; position: absolute; inset: auto 0 0; height: 14%; background: linear-gradient(transparent, rgb(var(--surface))); pointer-events: none; }
 	canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.1s ease; }
 	canvas.ready { opacity: 1; }
-	.sandbox :is(.role, .place, .intro, .caption p) { text-shadow: 0 0 0.5rem rgb(var(--surface)), 0 0 1.4rem rgb(var(--surface)); }
+	.sandbox :is(.role, .place, .proof, .intro, .caption p) { text-shadow: 0 0 0.5rem rgb(var(--surface)), 0 0 1.4rem rgb(var(--surface)); }
 	.copy { position: relative; z-index: 1; padding-top: calc(var(--nav) + clamp(2rem, 9vh, 6rem)); pointer-events: none; }
 	.copy a { pointer-events: auto; }
 	.sandbox .copy::before { content: ''; position: absolute; z-index: -1; left: calc(var(--gutter) - 17rem); bottom: -5rem; width: 68rem; height: 31rem; background: radial-gradient(closest-side, rgb(var(--surface) / 0.64), rgb(var(--surface) / 0.54) 55%, transparent); }
@@ -90,17 +99,25 @@
 	@keyframes glint { 0% { background-position: 100% 0; } 28%, 100% { background-position: 0 0; } }
 	.role { max-width: 24ch; margin: 1.4rem 0 0; font-size: clamp(1.375rem, 2.3vw, 2rem); font-weight: 600; line-height: 1.18; letter-spacing: -0.025em; color: rgb(var(--primary)); text-wrap: balance; }
 	.place { margin: 0.7rem 0 0; }
+	.proof { max-width: 32rem; margin: 0.9rem 0 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.45; color: rgb(var(--primary)); }
+	/* The land is too colourful behind it for a link in the theme's colour. */
+	.proof a { padding-block: 0.6rem; text-decoration: underline 2px rgb(var(--accent)); text-underline-offset: 0.3em; white-space: nowrap; }
+	.proof a:hover { text-decoration-thickness: 3px; }
 	.intro { max-width: 32rem; margin: 0.9rem 0 0; font-size: 1.0625rem; line-height: 1.55; }
 	.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.6rem; }
 	.caption { position: relative; z-index: 1; display: flex; align-items: end; gap: 1rem 2rem; padding-block: 2rem 1.75rem; padding-right: max(var(--gutter), 17rem); }
 	.caption p { max-width: 29rem; margin: 0; font-size: 0.9375rem; line-height: 1.5; }
-	.caption button { flex: none; min-height: 2.75rem; padding: 0 1rem; border: 1px solid rgb(var(--outline)); border-radius: 0.5rem; background: rgb(var(--surface) / 0.8); color: inherit; font: inherit; font-size: 0.9375rem; cursor: pointer; }
-	.caption button:hover { border-color: rgb(var(--accent)); }
 	@media (max-width: 760px) {
 		h1 { font-size: 21vw; }
 		.sandbox .copy::before { left: -55%; bottom: 1.5rem; width: 210%; height: 30rem; }
 		.sandbox .caption::before { content: ''; position: absolute; z-index: -1; inset: -1rem 0 0; background: linear-gradient(transparent, rgb(var(--surface) / 0.66) 30%); }
 		.caption { flex-direction: column; align-items: start; padding-right: 8rem; }
+	}
+	/* Short phones: both buttons stay in the first view. */
+	@media (max-width: 760px) and (max-height: 720px) {
+		.copy { padding-top: calc(var(--nav) + 1.9rem); }
+		.social { top: calc(var(--nav) + 1.275rem); }
+		.actions { margin-top: 1.25rem; }
 	}
 	@media (prefers-reduced-motion: reduce) { h1 b { animation: none; } }
 </style>

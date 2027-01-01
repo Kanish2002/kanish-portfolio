@@ -1,4 +1,6 @@
 // Simulated order book shared by the hero terrain and the depth panel. No real market data.
+import { scenes } from './scenes.svelte';
+
 export const DEPTH = 40;
 export type Trade = { id: number; side: 'BUY' | 'SELL'; qty: number; price: number };
 
@@ -82,7 +84,7 @@ export function live(onTick?: () => void) {
 	const listener = () => onTick?.();
 	listeners.add(listener);
 	if (listeners.size === 1) timer = setInterval(() => {
-		if (document.hidden || scrollY > innerHeight * 4) return;
+		if (document.hidden || scenes.paused || scrollY > innerHeight * 4) return;
 		advance(0.1);
 		if (++beat % 6) return;
 		tick();

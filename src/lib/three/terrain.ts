@@ -528,7 +528,7 @@ export function createBookTerrain(canvas: HTMLCanvasElement, still: boolean, san
 			s.wake();
 		},
 		setProgress(value: number) { progress = value; s.wake(); },
-		setRunning(value: boolean) { running = value; s.wake(); },
+		setRunning(value: boolean) { running = value && !still; s.wake(); },
 		/** Pointer in canvas space (-1..1), or null when it leaves. */
 		point(at: { x: number; y: number } | null) {
 			if (at && find(at)) {

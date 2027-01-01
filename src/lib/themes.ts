@@ -65,6 +65,6 @@ export const ownTheme = ({ color, light }: { color: string; light: boolean }) =>
 	return {
 		colors,
 		bg: `#${colors.surface.map((v) => v.toString(16).padStart(2, '0')).join('')}`,
-		css: `:root[data-theme='own']{color-scheme:${light ? 'light' : 'dark'};${Object.entries(colors).map(([name, value]) => `--${name}:${value.join(' ')}`).join(';')}}`
+		css: `:root[data-theme='own']{color-scheme:${light ? 'light only' : 'dark'};${Object.entries(colors).map(([name, value]) => `--${name}:${value.join(' ')}`).join(';')}}`
 	};
 };

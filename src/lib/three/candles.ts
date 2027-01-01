@@ -24,6 +24,7 @@ export function createCandles(canvas: HTMLCanvasElement, still: boolean) {
 	const now = new LineSegments(new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array([-wide / 2 - 4, 0, 0.7, wide / 2 + 4, 0, 0.7]), 3)), new LineBasicMaterial());
 	chart.add(bodies, wicks, guide, now);
 
+	let running = !still;
 	let clock = 0;
 	let low = 0, high = 0, slide = 0, seen = market.count;
 	const lean = new Vector2(), leanTo = new Vector2();
@@ -35,18 +36,18 @@ export function createCandles(canvas: HTMLCanvasElement, still: boolean) {
 		lines.color.copy(cssColor('--outline')).convertSRGBToLinear();
 	}, (dt) => {
 		// Moving the market here, every frame, keeps the newest candle fluid.
-		if (!still) drive(dt);
+		if (running) drive(dt);
 		const candles = market.candles;
 		let min = Infinity, max = -Infinity;
 		for (const candle of candles) { min = Math.min(min, candle.low); max = Math.max(max, candle.high); }
 		const pad = Math.max(1.2, (max - min) * 0.14);
-		const follow = high ? Math.min(1, dt * 3) : 1;
+		const follow = high && running ? Math.min(1, dt * 3) : 1;
 		low += (min - pad - low) * follow;
 		high += (max + pad - high) * follow;
 		const y = (price: number) => ((price - low) / (high - low) - 0.5) * HEIGHT;
 		// New candles glide in from the right.
 		if (market.count !== seen) { slide += Math.min(2, market.count - seen); seen = market.count; }
-		slide *= Math.exp(-dt * 7);
+		slide *= running ? Math.exp(-dt * 7) : 0;
 		candles.forEach((candle, i) => {
 			const x = (i - candles.length + 0.5 + slide) * GAP + wide / 2;
 			const up = candle.close >= candle.open;
@@ -75,7 +76,7 @@ export function createCandles(canvas: HTMLCanvasElement, still: boolean) {
 		// Narrow screens show the most recent candles rather than tiny ones.
 		const shift = Math.max(0, wide / 2 - (distance * Math.tan((19 * Math.PI) / 180) * s.camera.aspect) + 1.5);
 		s.camera.position.set(shift, 0, distance);
-		return !still;
+		return running || lean.distanceTo(leanTo) > 0.002;
 	}, { alpha: true, maxRatio: 1.25 });
 	// A small lamp slides along the candles so their faces glint.
 	const lamp = new PointLight(0xffffff, 38, 14, 1.6);
@@ -86,6 +87,7 @@ export function createCandles(canvas: HTMLCanvasElement, still: boolean) {
 	return {
 		lean(x: number, y: number) { leanTo.set(x, y); s.wake(); },
 		refresh: s.wake,
+		setRunning(value: boolean) { running = value && !still; s.wake(); },
 		dispose: s.dispose
 	};
 }
