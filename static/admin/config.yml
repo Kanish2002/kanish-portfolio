@@ -345,8 +345,16 @@ collections:
                 label: "Recognition"
                 widget: string
               - name: contact
-                label: "Contact"
+                label: "Above the portrait in the last section"
                 widget: string
+              - name: facts
+                label: "More facts about me"
+                hint: "Every click on the corner character tells something else. Most of it comes from your jobs, skills, projects, results and awards by itself. Add what is missing here."
+                widget: list
+                required: false
+                label_singular: fact
+                collapsed: true
+                field: { name: fact, label: "Fact", widget: string }
           - name: metrics
             label: "Headline numbers"
             widget: list
@@ -447,8 +455,17 @@ collections:
                 required: false
               - name: say
                 label: "What the character says"
+                hint: "At this stop of the journey, and now and then when someone clicks him. Name the company in it."
                 widget: text
                 required: false
+              - name: facts
+                label: "More facts about this job"
+                hint: "He tells one of these now and then when someone clicks him."
+                widget: list
+                required: false
+                label_singular: fact
+                collapsed: true
+                field: { name: fact, label: "Fact", widget: string }
               - name: summary
                 label: "Summary"
                 widget: text
@@ -629,6 +646,11 @@ collections:
               - name: text
                 label: "Text"
                 widget: text
+              - name: say
+                label: "What the character says"
+                hint: "When someone clicks him. If empty, he uses the name and text above."
+                widget: text
+                required: false
               - name: image
                 label: "Image"
                 widget: image
@@ -747,3 +769,8 @@ collections:
               - name: text
                 label: "Text"
                 widget: text
+              - name: say
+                label: "What the character says"
+                hint: "When someone clicks him. If empty, he uses the name and who gave it."
+                widget: text
+                required: false

@@ -12,9 +12,9 @@ import awardsData from './awards.json';
 export type Step = { role: string; period: string; text: string };
 export type Job = {
 	show?: boolean; id: string; company: string; role: string; start: string; end?: string;
-	logo?: string; location?: string; say?: string; outfit?: string; summary?: string; impact?: string; tags?: string[]; steps?: Step[];
+	logo?: string; location?: string; say?: string; facts?: string[]; outfit?: string; summary?: string; impact?: string; tags?: string[]; steps?: Step[];
 };
-export type Project = { show?: boolean; name: string; kind: string; text: string; image?: string; tags?: string[]; live?: string; source?: string; embed?: boolean };
+export type Project = { show?: boolean; name: string; kind: string; text: string; say?: string; image?: string; tags?: string[]; live?: string; source?: string; embed?: boolean };
 export type Photo = { show?: boolean; image: string; caption: string; alt: string };
 type Research = { heading: string; text: string; paper?: string; paperUrl?: string; photos: Photo[]; video?: string };
 

@@ -48,6 +48,10 @@
       "location": "Bengaluru",
       "outfit": "navy",
       "say": "At Barq I worked on a digital wallet: cash-in, cash-out, P2P transfers, refunds and rollbacks.",
+      "facts": [
+        "At Barq I worked across four services: payments, wallet, accounting and settlement.",
+        "At Barq I built backend APIs and Retool apps for the finance and operations teams."
+      ],
       "summary": "Worked across wallet, payments, accounting and settlement services for a digital wallet, including cash-in, cash-out, P2P transfers, refunds and rollbacks. Built backend APIs and Retool apps for the finance and operations teams.",
       "impact": "Transactional consistency across wallet services",
       "tags": [
@@ -69,7 +73,13 @@
       "end": "2026-02-28",
       "location": "Chennai",
       "outfit": "plaid",
-      "say": "I went from intern to senior here, building low-latency order systems for NSE and BSE.",
+      "say": "At Zentropy I went from intern to senior, building low-latency order systems for NSE and BSE.",
+      "facts": [
+        "At Zentropy I modeled conditional orders as graphs in Neo4j.",
+        "At Zentropy I built a paper trading broker, so strategies can be tested without real money.",
+        "The market feed I built at Zentropy took in around 600 ticks a second, with retries and backpressure.",
+        "At Zentropy I led code reviews and mentored junior engineers and interns."
+      ],
       "summary": "",
       "impact": "35–50% lower API latency, ~600 ticks/sec ingestion",
       "tags": [
@@ -110,7 +120,11 @@
       "end": "2023-04-30",
       "location": "Salem",
       "outfit": "hoodie",
-      "say": "In college I built an AR sandbox with a Kinect camera. It inspired the terrain behind me!",
+      "say": "In college I built an AR sandbox with a Kinect camera. It inspired the terrain on this page!",
+      "facts": [
+        "My AR sandbox became a published paper about play-based learning for preschool children.",
+        "Two and a half years of raw Kinect data taught me the habits I still use for low-latency systems."
+      ],
       "summary": "Built an augmented reality sandbox with Azure Kinect DK, Python and OpenCV: real-time depth sensing, motion tracking and interactive terrain visualization.",
       "impact": "Led to a published research paper",
       "tags": [
@@ -131,7 +145,10 @@
       "end": "2021-06-30",
       "location": "Salem",
       "outfit": "olive",
-      "say": "My first internship: I worked on a code editor that runs in your browser.",
+      "say": "My first internship was at Vee Technologies, on a code editor that runs in your browser.",
+      "facts": [
+        "At Vee Technologies I worked on a code simulator for HTML, CSS, JavaScript and React."
+      ],
       "summary": "Contributed to a browser-based code editor and simulator supporting HTML, CSS, JavaScript and React, with a focus on debugging, usability and platform stability.",
       "impact": "",
       "tags": [

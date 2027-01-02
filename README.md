@@ -10,6 +10,7 @@ Personal portfolio: a 3D land that works like the augmented reality sandbox in t
   - `water.ts` works out lakes and streams on the graphics card. The land is a grid of cells, and each one passes water on to its lower neighbours, so rain runs downhill and stays in the hollows
   - `waves.ts` carries the rings of a click across a lake and back from its shores. Only water has them
 - `src/lib/rain.ts` for the rain in front of the page. It starts when someone holds still, and lands on the letters, buttons and cards
+- `src/lib/facts.ts` for what the corner character tells when someone clicks him: a random fact every time, put together from the content files at that moment
 - `src/lib/face.ts` for the moving portrait: it plays the eye, lid, brow and mouth frames in `static/me/face.webp` over the flat outfit pictures
 - Sveltia CMS for private editing at `/admin`
 - `static/share.jpg` is the picture people see when the link is shared. It shows the name and role, so replace it when those change

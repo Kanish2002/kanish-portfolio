@@ -5,6 +5,7 @@
 	import { scenes } from '$lib/scenes.svelte';
 	import { forTouch } from '$lib/touch';
 	import { createFace, loadFace, type LivingFace, type Mood } from '$lib/face';
+	import { anyFact } from '$lib/facts';
 
 	// The outfit is one flat picture; the eyes, brows and mouth move on a canvas laid exactly over it. The head itself never bends.
 	// How each line ends; everything else ends in a smile. Clicking runs through all three.
@@ -19,18 +20,22 @@
 	let hidden = $state(false);
 	// On small screens his words would lie over the page, so there he waits to be tapped.
 	let small = $state(false);
+	/** Three dots show that he has more to say. */
 	let waiting = $state(false);
 	let section = $state('top');
 	let open = $state(false);
 	let typed = $state(0);
 	let again = $state(0);
 	let clicked = false;
+	/** What the last click brought up: a fact about me. The next section has its own line again. */
+	let fact = $state('');
 	let lean = $state({ x: 0, y: 0 });
 	let worn = $state<string[]>([look.outfit]);
 
-	let lines = $state<Record<string, string>>({ ...site.guide, recognition: show.cube ? site.guide.recognition : '' });
+	const { facts: _, ...greetings } = site.guide;
+	let lines = $state<Record<string, string>>({ ...greetings, recognition: show.cube ? site.guide.recognition : '' });
 	const job = $derived(experience.jobs[guide.job]);
-	const line = $derived(job ? (job.say ?? '') : (lines[section] ?? ''));
+	const line = $derived(fact || (job ? (job.say ?? '') : (lines[section] ?? '')));
 	const outfit = $derived(job?.outfit || look.outfit);
 	const shown = $derived(ready && !hidden && section !== 'contact');
 
@@ -51,6 +56,11 @@
 			faded = setTimeout(() => (worn = [next]), 400);
 		}, () => { /* Keep the current clothes. */ });
 		return () => { stale = true; clearTimeout(faded); };
+	});
+	$effect.pre(() => {
+		void section;
+		void guide.job;
+		fact = '';
 	});
 	$effect(() => {
 		void again;
@@ -73,7 +83,7 @@
 		const typing = setInterval(() => { if (typed < length) typed++; }, 26);
 		const said = setTimeout(() => { face?.talk(false); face?.mood(ending); }, length * 26);
 		// The card steps aside once it has been read; hover or tap brings it back.
-		const rest = setTimeout(() => { open = false; face?.mood('neutral'); }, 2000 + length * 48);
+		const rest = setTimeout(() => { open = false; waiting = true; face?.mood('neutral'); }, 2000 + length * 48);
 		return () => { face?.talk(false); clearInterval(typing); clearTimeout(said); clearTimeout(rest); };
 	});
 
@@ -131,12 +141,12 @@
 		<p>{line.slice(0, typed)}<i>{line.slice(typed)}</i></p>
 		<button type="button" tabindex="-1" onclick={dismiss} title="Hide"><svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" /></svg></button>
 	</div>
-	<button type="button" tabindex="-1" class="figure" title="Say that again" onclick={() => { clicked = true; again++; }} onpointerenter={({ pointerType }) => { if (pointerType === 'mouse') open = true; }} bind:this={figure}>
+	<button type="button" tabindex="-1" class="figure" title="Click for a fact about me" onclick={() => { fact = anyFact(line); clicked = true; again++; }} onpointerenter={({ pointerType }) => { if (pointerType === 'mouse') open = true; }} bind:this={figure}>
 		<span style:transform="perspective(30rem) rotateY({(lean.x * 9).toFixed(1)}deg) rotateX({(lean.y * 4).toFixed(1)}deg)">
 			{#if ready}{#each worn as name (name)}<img src="/me/{name}.webp" alt="" draggable="false" />{/each}{/if}
 			<canvas bind:this={canvas}></canvas>
 		</span>
-		<b class:waiting></b>
+		<b class:waiting={waiting && !open}></b>
 	</button>
 </div>
 

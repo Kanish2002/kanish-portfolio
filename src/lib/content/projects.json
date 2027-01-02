@@ -7,6 +7,7 @@
       "name": "JVM Lens",
       "kind": "Java execution visualizer",
       "text": "A step-by-step Java execution visualizer for exploring stack frames, heap objects and references while code runs.",
+      "say": "I built JVM Lens so you can watch Java run: stack frames, heap objects and references, step by step.",
       "image": "/projects/jvm-lens.webp",
       "tags": [
         "Java 21"
@@ -20,6 +21,7 @@
       "name": "FrameLab",
       "kind": "Browser playground",
       "text": "A browser playground for HTML, CSS, JavaScript, React and Angular with editable code and live previews.",
+      "say": "FrameLab is my browser playground for HTML, CSS, JavaScript, React and Angular. You can edit the code and see it run.",
       "image": "/projects/framelab.webp",
       "tags": [
         "JavaScript",
@@ -36,6 +38,7 @@
       "name": "Wrong Way",
       "kind": "Strategy game",
       "text": "A wall-and-path strategy game for two. Reach the far side while building detours for your rival.",
+      "say": "I made Wrong Way, a strategy game for two: reach the far side while you build detours for your rival.",
       "image": "/projects/wrongway.webp",
       "tags": [
         "TypeScript"
@@ -49,6 +52,7 @@
       "name": "Fourway Chess",
       "kind": "Multiplayer game",
       "text": "Four-player chess on a 160-square board, with online rooms, bots, local play and teams.",
+      "say": "I built chess for four players: 160 squares, online rooms, bots and teams. It's called Fourway Chess.",
       "image": "/projects/fourway.webp",
       "tags": [
         "JavaScript"
@@ -62,6 +66,7 @@
       "name": "CineVault",
       "kind": "Personal film library",
       "text": "Find, save and organize movies and series in a private, local-first collection with voice capture.",
+      "say": "CineVault is my private film library. You can even add a movie by voice.",
       "image": "/projects/cinevault.webp",
       "tags": [
         "TypeScript"
@@ -75,6 +80,7 @@
       "name": "Paper Trading Broker Core",
       "kind": "Professional work",
       "text": "Paper trading broker and exchange simulation for testing order lifecycle and strategy behavior.",
+      "say": "I built a whole pretend exchange, broker included, to test how orders and trading strategies behave.",
       "image": "",
       "tags": [
         "Trading",
