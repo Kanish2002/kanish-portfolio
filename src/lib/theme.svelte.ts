@@ -1,5 +1,6 @@
 import { theme as settings } from '$lib/content';
 import { first, mode, themes } from '$lib/themes';
+import { scenes } from '$lib/scenes.svelte';
 
 // The script in app.html reads this too, to choose the theme before the first paint.
 const PICKED = 'portfolio-theme';
@@ -56,7 +57,7 @@ export const start = () => {
 	let waited = 0, active = 0;
 	for (const type of ['scroll', 'pointermove', 'pointerdown', 'keydown']) addEventListener(type, () => { active = performance.now(); }, { signal: over.signal, passive: true });
 	const timer = setInterval(() => {
-		if (theme.picked || document.hidden) return;
+		if (theme.picked || scenes.paused || document.hidden) return;
 		// It waits for a quiet moment, but no longer than ten seconds.
 		if (++waited < pause || (performance.now() - active < 900 && waited < pause + 10)) return;
 		waited = 0;

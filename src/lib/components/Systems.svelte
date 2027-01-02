@@ -45,6 +45,7 @@
 	li::before { content: ''; position: absolute; left: 0; top: -7px; width: 12px; height: 12px; border-radius: 50%; background: rgb(var(--accent)); }
 	ol { position: relative; }
 	ol::after { content: ''; position: absolute; top: -2px; left: 0; width: 5rem; height: 6px; border-radius: 3px; background: linear-gradient(90deg, transparent, rgb(var(--accent))); animation: order var(--run) linear infinite; }
+	:global(main.paused) ol::after { animation-play-state: paused; }
 	@keyframes order { from { left: 0; opacity: 0; } 8%, 90% { opacity: 1; } to { left: calc(100% - 5rem); opacity: 0; } }
 	li b { display: block; font-size: 1.125rem; color: rgb(var(--primary)); }
 	li span { font-size: 0.9375rem; color: rgb(var(--on-surface-variant)); }

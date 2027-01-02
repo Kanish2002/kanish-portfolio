@@ -20,6 +20,15 @@
         document.documentElement.dataset.theme = id;
         document.querySelector('meta[name="theme-color"]').content = colors[id];
       })();
+      // Give the 3D journey its full height before the first paint, so reloading keeps your place and links land where they should.
+      (() => {
+        if (!%journey% || !window.WebGL2RenderingContext || !matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+        const { dataset, style } = document.documentElement;
+        let list, extra;
+        try { list = sessionStorage.getItem('career-list'); extra = sessionStorage.getItem('career-extra'); } catch {}
+        dataset.journey = list ? 'off' : 'on';
+        if (extra) style.setProperty('--career-extra', extra);
+      })();
     </script>
     %theme-own%
     %sveltekit.head%

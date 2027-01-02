@@ -1,8 +1,32 @@
-import { Color, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { Color, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, WebGLRenderer, type WebGLRenderTarget } from 'three';
 
 export const cssColor = (name: string) => {
 	const [r, g, b] = getComputedStyle(document.documentElement).getPropertyValue(name).trim().split(/\s+/).map(Number);
 	return new Color().setRGB(r / 255, g / 255, b / 255);
+};
+
+/** Whether this device can draw numbers into a texture instead of colours. */
+export const canDraw = (renderer: WebGLRenderer) => renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
+
+/** Draws a shader over a whole texture instead of the screen. */
+export const filler = (renderer: WebGLRenderer, uniforms: ShaderMaterial['uniforms'], fragmentShader: string) => {
+	const material = new ShaderMaterial({ uniforms, fragmentShader, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', depthTest: false, depthWrite: false });
+	const sheet = new Mesh(new PlaneGeometry(2, 2), material), camera = new OrthographicCamera();
+	sheet.frustumCulled = false;
+	const on = (target: WebGLRenderTarget, run: () => void) => {
+		const clear = renderer.autoClear;
+		renderer.autoClear = false;
+		renderer.setRenderTarget(target);
+		run();
+		renderer.setRenderTarget(null);
+		renderer.autoClear = clear;
+	};
+	return {
+		into(target: WebGLRenderTarget) { on(target, () => renderer.render(sheet, camera)); },
+		/** Compile now, so the first use does not stall. */
+		prepare(target: WebGLRenderTarget) { on(target, () => renderer.compile(sheet, camera)); },
+		dispose() { material.dispose(); sheet.geometry.dispose(); }
+	};
 };
 
 // Pixels any scene may draw, however small the page is in its own units. Keeps phones and zoomed pages sharp.
@@ -47,8 +71,11 @@ const governor = () => {
 	};
 };
 
-/** Renderer, sizing, theme colours and visibility shared by all scenes. Throws when WebGL is unavailable. */
-export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRenderer) => void, draw: (dt: number) => boolean, { alpha = false, antialias = true, maxRatio = 1.5 } = {}) {
+/**
+ * Renderer, sizing, theme colours and visibility shared by all scenes. Throws when WebGL is unavailable. `draw` says
+ * whether the picture goes on moving: true, false, or 'calm' when something slow is all that moves.
+ */
+export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRenderer) => void, draw: (dt: number) => boolean | 'calm', { alpha = false, antialias = true, maxRatio = 1.5 } = {}) {
 	const renderer = new WebGLRenderer({ canvas, alpha, antialias, powerPreference: 'high-performance' });
 	const view = window.visualViewport;
 	let width = 0, height = 0;
@@ -63,6 +90,7 @@ export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRender
 	let frame = 0;
 	let last = 0;
 	let warm = 0;
+	let calm = false;
 	let ready = false;
 	let gone = false;
 
@@ -91,12 +119,14 @@ export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRender
 	};
 	const loop = (now: number) => {
 		frame = 0;
+		// Thirty pictures a second are plenty for slow things, and leave the computer cool.
+		if (calm && now - last < 30) return request();
 		const gap = last ? now - last : 16;
 		const dt = Math.min(0.05, gap / 1000);
 		last = now;
 		// Long gaps are a paused tab, not a slow one. The first frames compile shaders, and those after a resize hitch,
 		// so neither say anything about speed.
-		if (gap < 120 && ++warm > 45) {
+		if (!calm && gap < 120 && ++warm > 45) {
 			const wanted = judge(gap, Math.min(1, 0.6 / full));
 			if (wanted !== quality) refit = true;
 			quality = wanted;
@@ -104,10 +134,12 @@ export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRender
 		if (refit && width) fit();
 		const again = draw(dt);
 		render();
-		if (again) wake();
+		calm = again === 'calm';
+		if (again) request();
 		else last = 0;
 	};
-	const wake = () => { if (ready && !frame && visible && !document.hidden) frame = requestAnimationFrame(loop); };
+	const request = () => { if (ready && !frame && visible && !document.hidden) frame = requestAnimationFrame(loop); };
+	const wake = () => { calm = false; request(); };
 	const resize = () => {
 		const { clientWidth: w, clientHeight: h } = canvas;
 		if (!w || !h) return;
@@ -127,12 +159,17 @@ export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRender
 		onTheme(renderer);
 		wake();
 	};
+	const once: (() => void)[] = [];
+	const prepare = () => { for (const run of once) run(); };
+	// Phones drop the graphics of pages in the background. Colours and pictures drawn only once have to be set again then.
+	const restore = () => { if (ready) prepare(); theme(); };
 	const sizes = new ResizeObserver(resize);
 	const sight = new IntersectionObserver((entries) => { visible = entries[entries.length - 1].isIntersecting; last = 0; wake(); }, { rootMargin: '10%' });
 	const themes = new MutationObserver(theme);
 	sizes.observe(canvas);
 	sight.observe(canvas);
 	themes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+	canvas.addEventListener('webglcontextrestored', restore);
 	document.addEventListener('visibilitychange', wake);
 	window.addEventListener('resize', zoom);
 	window.addEventListener('scroll', pan, { passive: true });
@@ -143,6 +180,8 @@ export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRender
 		scene, camera, renderer, wake,
 		/** How much finer the picture is than the sharpest one on a page nobody has zoomed. Lines measured in pixels need it to keep their width. */
 		get density() { return density; },
+		/** For pictures that are drawn only once: runs before the first frame, and again when the browser took the graphics away and gave them back. */
+		before(run: () => void) { once.push(run); },
 		start() {
 			theme();
 			resize();
@@ -150,6 +189,7 @@ export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRender
 			// so nothing stalls when it scrolls into view.
 			renderer.compileAsync(scene, camera).then(() => {
 				if (gone) return;
+				prepare();
 				ready = true;
 				wake();
 				const idle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 60));
@@ -162,6 +202,7 @@ export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRender
 			cancelAnimationFrame(frame);
 			sizes.disconnect(); sight.disconnect(); themes.disconnect();
 			clearTimeout(settled);
+			canvas.removeEventListener('webglcontextrestored', restore);
 			document.removeEventListener('visibilitychange', wake);
 			window.removeEventListener('resize', zoom);
 			window.removeEventListener('scroll', pan);
@@ -176,6 +217,8 @@ export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRender
 				}
 			});
 			renderer.dispose();
+			// Browsers keep only a few 3D pictures alive at once, so give this one back right away.
+			renderer.forceContextLoss();
 		}
 	};
 }

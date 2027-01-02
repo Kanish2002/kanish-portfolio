@@ -108,6 +108,18 @@ collections:
                   - { label: "Sandbox: by height", value: sandbox }
                   - { label: "Same as the colour theme", value: theme }
                 default: sandbox
+              - name: newLand
+                label: "New land on every visit"
+                hint: "Hills and lakes in new places each time, on the opening screen and in the career journey. Off always starts with the same land."
+                widget: boolean
+                default: true
+                required: false
+              - name: moving
+                label: "The opening land keeps moving"
+                hint: "It travels away while new hills and lakes come in at the front. Off leaves it standing still, like sand in a box."
+                widget: boolean
+                default: true
+                required: false
               - name: outfit
                 label: "Default outfit of the corner character"
                 widget: select
@@ -124,6 +136,23 @@ collections:
             fields:
               - name: terrain
                 label: "3D land on the opening screen"
+                widget: boolean
+                default: true
+                required: false
+              - name: water
+                label: "Light on the water"
+                widget: boolean
+                default: true
+                required: false
+                hint: "Slow light on the lakes and glints in the streams. Only with the sandbox colours."
+              - name: rain
+                label: "Rain when someone holds still"
+                widget: boolean
+                default: true
+                required: false
+                hint: "It falls over the whole screen, runs downhill and fills the hollows, on the opening screen and in the career journey. Also shows the 'Make it rain' buttons. Only with the sandbox colours."
+              - name: proof
+                label: "Line of proof on the opening screen"
                 widget: boolean
                 default: true
                 required: false
@@ -159,6 +188,11 @@ collections:
                 default: true
                 required: false
                 hint: "Off shows the same jobs as a plain list."
+              - name: listView
+                label: "'Show as list' and 'Skip' beside the journey"
+                widget: boolean
+                default: true
+                required: false
               - name: results
                 label: "Results"
                 widget: boolean
@@ -213,7 +247,7 @@ collections:
         format: json
         fields:
           - name: seo
-            label: "Search result"
+            label: "Search result and shared links"
             widget: object
             fields:
               - name: title
@@ -222,6 +256,15 @@ collections:
               - name: description
                 label: "Description"
                 widget: text
+              - name: image
+                label: "Picture for shared links"
+                hint: "Shown when your link is pasted into WhatsApp, LinkedIn or Slack. 1200 by 630 pixels, under 300 KB. It has your name and role in it, so replace it when those change."
+                widget: image
+                required: false
+          - name: address
+            label: "Address of this site"
+            hint: "Search engines and shared links need the full address. Change it only when the site moves."
+            widget: string
           - name: name
             label: "Name"
             widget: string
@@ -234,7 +277,7 @@ collections:
           - name: links
             label: "Profile links"
             widget: list
-            hint: "Instagram, LinkedIn and GitHub show as icons at the top of the page. Any other link goes in the footer."
+            hint: "Instagram, LinkedIn and GitHub show as icons at the top and the end of the page. Any other link shows by name in the footer."
             label_singular: link
             collapsed: true
             summary: "{{label}}"
@@ -261,6 +304,11 @@ collections:
               - name: role
                 label: "Role"
                 widget: string
+              - name: proof
+                label: "Line of proof"
+                hint: "Your experience and one result, in a sentence or two. You can also say what kind of work you are open to. A link to your results follows it."
+                widget: text
+                required: false
               - name: intro
                 label: "Intro"
                 widget: text
@@ -297,8 +345,16 @@ collections:
                 label: "Recognition"
                 widget: string
               - name: contact
-                label: "Contact"
+                label: "Above the portrait in the last section"
                 widget: string
+              - name: facts
+                label: "More facts about me"
+                hint: "Every click on the corner character tells something else. Most of it comes from your jobs, skills, projects, results and awards by itself. Add what is missing here."
+                widget: list
+                required: false
+                label_singular: fact
+                collapsed: true
+                field: { name: fact, label: "Fact", widget: string }
           - name: metrics
             label: "Headline numbers"
             widget: list
@@ -399,8 +455,17 @@ collections:
                 required: false
               - name: say
                 label: "What the character says"
+                hint: "At this stop of the journey, and now and then when someone clicks him. Name the company in it."
                 widget: text
                 required: false
+              - name: facts
+                label: "More facts about this job"
+                hint: "He tells one of these now and then when someone clicks him."
+                widget: list
+                required: false
+                label_singular: fact
+                collapsed: true
+                field: { name: fact, label: "Fact", widget: string }
               - name: summary
                 label: "Summary"
                 widget: text
@@ -581,6 +646,11 @@ collections:
               - name: text
                 label: "Text"
                 widget: text
+              - name: say
+                label: "What the character says"
+                hint: "When someone clicks him. If empty, he uses the name and text above."
+                widget: text
+                required: false
               - name: image
                 label: "Image"
                 widget: image
@@ -699,3 +769,8 @@ collections:
               - name: text
                 label: "Text"
                 widget: text
+              - name: say
+                label: "What the character says"
+                hint: "When someone clicks him. If empty, he uses the name and who gave it."
+                widget: text
+                required: false

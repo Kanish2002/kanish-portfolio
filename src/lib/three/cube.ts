@@ -64,6 +64,7 @@ export function createCube(canvas: HTMLCanvasElement, still: boolean, onChange: 
 	let active: { turn: Turn; moving: Piece[]; done: number } | null = null;
 	let speed = 6;
 	let spin = still ? 0 : 0.25;
+	let running = true;
 	const drag = { x: 0, y: 0 };
 	const step = new Quaternion();
 	// Bigger cubes turn faster, so every size finishes in a few seconds.
@@ -108,11 +109,11 @@ export function createCube(canvas: HTMLCanvasElement, still: boolean, onChange: 
 			place(turned);
 		}
 		const turnBy = (axis: Vector3, angle: number) => cube.quaternion.premultiply(step.setFromAxisAngle(axis, angle));
-		turnBy(AXES.y, drag.x + spin * dt);
+		turnBy(AXES.y, drag.x + (running ? spin * dt : 0));
 		turnBy(AXES.x, drag.y);
 		drag.x *= 0.9;
 		drag.y *= 0.9;
-		return Boolean(active || queue.length || spin || Math.abs(drag.x) + Math.abs(drag.y) > 0.0005);
+		return Boolean(active || queue.length || (spin && running) || Math.abs(drag.x) + Math.abs(drag.y) > 0.0005);
 	}, { alpha: true });
 	const sun = new DirectionalLight(0xffffff, 1.9);
 	sun.position.set(3, 5, 6);
@@ -150,6 +151,8 @@ export function createCube(canvas: HTMLCanvasElement, still: boolean, onChange: 
 			onChange({ solved: false, busy: true });
 			s.wake();
 		},
+		/** Only the idle turning stops; scrambling and solving still play. */
+		setRunning(value: boolean) { running = value; s.wake(); },
 		drag(dx: number, dy: number) { spin = 0; drag.x = dx * 0.008; drag.y = dy * 0.008; s.wake(); },
 		dispose() { blocks.dispose(); stickers.dispose(); s.dispose(); }
 	};

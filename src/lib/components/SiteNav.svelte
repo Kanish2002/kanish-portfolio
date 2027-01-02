@@ -48,7 +48,7 @@
 		</nav>
 		<div class="tools">
 			<div class="social"><Socials /></div>
-			{#if picker}<button type="button" class="icon" aria-label="Change colour theme" aria-expanded={open === 'theme'} aria-controls="theme-panel" onclick={() => (open = open === 'theme' ? '' : 'theme')}><i class="dot"></i></button>{/if}
+			{#if picker}<button type="button" class="icon theme" aria-label="Change colour theme" title="Change colour theme" aria-expanded={open === 'theme'} aria-controls="theme-panel" onclick={() => (open = open === 'theme' ? '' : 'theme')}><i class="dot"></i><span>Theme</span></button>{/if}
 			<a class="button small" href={site.resume} download>Résumé</a>
 			<button type="button" class="icon menu" aria-label="Menu" aria-expanded={open === 'menu'} aria-controls="menu-panel" onclick={() => (open = open === 'menu' ? '' : 'menu')}>
 				<svg viewBox="0 0 20 20" aria-hidden="true"><path d={open === 'menu' ? 'M4 4l12 12M16 4L4 16' : 'M2 6h16M2 14h16'} /></svg>
@@ -81,6 +81,8 @@
 	.tools { display: flex; align-items: center; gap: 0.5rem; }
 	.icon { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 0; background: none; color: inherit; cursor: pointer; border-radius: 0.5rem; }
 	.icon:hover { background: rgb(var(--surface-high)); }
+	.theme { grid-auto-flow: column; gap: 0.5rem; width: auto; padding-inline: 0.75rem; font: inherit; font-size: 0.9375rem; }
+	@media (max-width: 1100px) { .theme { width: 2.75rem; padding: 0; } .theme span { display: none; } }
 	.dot { width: 1rem; height: 1rem; border-radius: 50%; background: linear-gradient(90deg, rgb(var(--accent)) 50%, rgb(var(--ask)) 50%); }
 	svg { width: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 	.menu { display: none; }

@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { projects, show } from '$lib/content';
+	import { scrollToY } from '$lib/scroll';
 
 	const open = projects.items.filter((item) => item.live);
 	const closed = projects.items.filter((item) => !item.live);
@@ -9,6 +10,8 @@
 	let using = $state(false);
 	let loaded = $state(false);
 	let scale = $state(1);
+	// Phones and small tablets use an app at their own size, in a taller window.
+	let small = $state(false);
 	let tilt = $state({ x: 0, y: 0 });
 	let screen = $state<HTMLElement>();
 	let lab: HTMLElement;
@@ -23,9 +26,16 @@
 		const box = screen.getBoundingClientRect();
 		tilt = { x: ((event.clientX - box.left) / box.width - 0.5) * 9, y: (0.5 - (event.clientY - box.top) / box.height) * 7 };
 	};
-	const start = () => { using = true; tilt = { x: 0, y: 0 }; };
+	const start = async () => {
+		using = true;
+		tilt = { x: 0, y: 0 };
+		if (!small || !screen) return;
+		await tick();
+		// Bring the whole window into view, just below the menu.
+		scrollToY(screen.getBoundingClientRect().top + scrollY - 116, 0.6);
+	};
 
-	// The apps are designed for a desktop window, so run them at 1280px and scale to fit.
+	// On larger screens the apps get a desktop window of 1280px, scaled to fit.
 	$effect(() => {
 		if (!screen) return;
 		const target = screen;
@@ -36,7 +46,8 @@
 
 	onMount(() => {
 		// Phones load a live app only when asked. Elsewhere it runs while the section is near, and closes when you have moved on.
-		if (!matchMedia('(min-width: 861px)').matches) return;
+		small = !matchMedia('(min-width: 861px)').matches;
+		if (small) return;
 		const sight = new IntersectionObserver((entries) => { near = entries[entries.length - 1].isIntersecting; if (!near && !using) loaded = false; }, { rootMargin: '40% 0px' });
 		sight.observe(lab);
 		return () => sight.disconnect();
@@ -56,10 +67,10 @@
 					{#if using}<button type="button" onclick={() => (using = false)}>Stop using</button>{/if}
 					<a href={project.live} target="_blank" rel="noopener noreferrer">Open in new tab</a>
 				</p>
-				<div class="screen" bind:this={screen}>
+				<div class="screen" class:tall={small && using} bind:this={screen}>
 					{#if project.image}<img src={project.image} alt="{project.name} screenshot" width="846" height="529" loading="lazy" decoding="async" />{/if}
 					{#if embedded && (near || using)}
-						<div class="frame" class:loaded inert={!using} style:transform="scale({scale})">
+						<div class="frame" class:loaded inert={!using} style:--scale={scale}>
 							<iframe src={project.live} title="{project.name}, running live" allow="fullscreen; clipboard-write" referrerpolicy="strict-origin-when-cross-origin" onload={() => (loaded = true)}></iframe>
 						</div>
 					{/if}
@@ -101,7 +112,10 @@
 	.address a, .address button { padding: 0.6rem 0; border: 0; background: none; font: inherit; font-weight: 600; color: rgb(var(--accent)); white-space: nowrap; cursor: pointer; }
 	.screen { position: relative; aspect-ratio: 16 / 10; overflow: hidden; }
 	.screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
-	.frame { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; transform-origin: 0 0; opacity: 0; transition: opacity 0.4s; }
+	.frame { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; transform: scale(var(--scale)); transform-origin: 0 0; opacity: 0; transition: opacity 0.4s; }
+	.tall { aspect-ratio: auto; height: min(74svh, 46rem); }
+	.tall img { height: auto; }
+	.tall .frame { width: 100%; height: 100%; transform: none; }
 	.frame.loaded { opacity: 1; }
 	iframe { width: 100%; height: 100%; border: 0; background: #fff; }
 	.cover { position: absolute; inset: 0; display: grid; place-items: end center; width: 100%; padding: 0 0 1.5rem; border: 0; background: linear-gradient(transparent 55%, rgb(0 0 0 / 0.6)); font: inherit; cursor: pointer; }
@@ -116,7 +130,7 @@
 	@media (max-width: 860px) {
 		.lab { grid-template-columns: minmax(0, 1fr); }
 		.about { grid-column: 1; }
-		ul { display: flex; gap: 0.5rem; overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); scrollbar-width: none; }
+		ul { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 		li button { min-height: 2.75rem; padding: 0 1rem; border: 1px solid rgb(var(--outline-variant)); border-radius: 0.5rem; white-space: nowrap; }
 		li b { font-size: 1rem; }
 		li span { display: none; }

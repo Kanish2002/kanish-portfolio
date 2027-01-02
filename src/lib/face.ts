@@ -241,13 +241,19 @@ export function createFace(canvas: HTMLCanvasElement, image: HTMLImageElement, s
 			syllable = 0;
 			wake();
 		},
-		/** Rest completely while out of sight. */
+		/** Rest completely while out of sight or paused. */
 		setRunning(on: boolean) {
 			if (running === on) return;
 			running = on;
 			last = 0;
 			if (on) wake();
-			else { cancelAnimationFrame(frame); frame = 0; }
+			else {
+				cancelAnimationFrame(frame);
+				frame = 0;
+				// Never stop halfway through a blink.
+				blinking = winking = -1;
+				draw();
+			}
 		},
 		dispose() {
 			running = false;

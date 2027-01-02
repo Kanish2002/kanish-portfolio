@@ -1,8 +1,10 @@
 {
   "seo": {
     "title": "Kanish S — Java Backend Engineer",
-    "description": "Kanish S builds Java backend systems for trading and digital wallets. Explore experience, projects, architecture, and a downloadable résumé."
+    "description": "Kanish S builds Java backend systems for trading and digital wallets. Explore experience, projects, architecture, and a downloadable résumé.",
+    "image": "/share.jpg"
   },
+  "address": "https://kanish-s-portfolio.vercel.app",
   "name": "Kanish S",
   "email": "kanish.sridhar.dev@gmail.com",
   "resume": "/Kanish_S_Resume.pdf",
@@ -21,21 +23,17 @@
       "show": true,
       "label": "GitHub",
       "url": "https://github.com/Kanish2002"
-    },
-    {
-      "show": true,
-      "label": "LeetCode",
-      "url": "https://leetcode.com/u/kanish2208"
     }
   ],
   "hero": {
     "location": "Chennai, India",
     "role": "Java backend engineer for trading and payments",
+    "proof": "3.5+ years in backend engineering. Cut peak API latency by 35–50%.",
     "intro": "I build trading and digital-wallet services with Java, Spring Boot, Kafka and Redis, with a focus on reliable order flows, payment workflows and event-driven systems.",
-    "caption": "A simulated market drawn as land. Move across it to press the sand, or click to send a ripple."
+    "caption": "Drawn like the AR sandbox I built in college. Move across it to press the sand, or click the water to send a ripple."
   },
   "guide": {
-    "top": "Hi, I'm Kanish! Go on, poke the terrain.",
+    "top": "Hi, I'm Kanish! Poke the terrain, or click me for a fact about my work.",
     "market": "Click the top half to push the price up, the bottom to pull it down.",
     "experience": "Scroll, and we'll travel through my work together.",
     "results": "Two problems I'm proud of solving.",
@@ -43,7 +41,12 @@
     "projects": "These are real apps. Have a go!",
     "research": "This is where my love of terrain began.",
     "recognition": "Scramble the cube. I'll wait.",
-    "contact": "Let's talk!"
+    "contact": "Let's connect via email",
+    "facts": [
+      "I've been building backend systems since November 2022.",
+      "I design systems that stay correct when orders arrive out of sequence and payments fail halfway.",
+      "I studied Information Technology at Sona College of Technology."
+    ]
   },
   "metrics": [
     {

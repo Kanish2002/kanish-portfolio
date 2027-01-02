@@ -20,17 +20,23 @@
   },
   "look": {
     "land": "sandbox",
+    "newLand": true,
+    "moving": true,
     "outfit": "plaid",
     "portrait": "navy"
   },
   "show": {
     "terrain": true,
+    "water": true,
+    "rain": true,
+    "proof": true,
     "character": true,
     "market": true,
     "statement": true,
     "metrics": true,
     "experience": true,
     "journey": true,
+    "listView": true,
     "results": true,
     "systems": true,
     "projects": true,

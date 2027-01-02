@@ -10,27 +10,48 @@
 	import Portrait from '$lib/components/Portrait.svelte';
 	import ContactForm from '$lib/components/ContactForm.svelte';
 	import { network } from '$lib/links';
+	import Socials from '$lib/components/Socials.svelte';
 	import Cube from '$lib/components/Cube.svelte';
 	import Gallery from '$lib/components/Gallery.svelte';
 	import Systems from '$lib/components/Systems.svelte';
 	import { awards, cases, projects, research, show, site, skills, systems } from '$lib/content';
+	import { scenes } from '$lib/scenes.svelte';
 
-	// Networks with an icon sit at the top of the page; the rest are listed here at the bottom.
+	// Profiles without an icon are listed by name.
 	const others = site.links.filter((link) => !network(link.url));
+
+	const home = `${site.address.replace(/\/+$/, '')}/`;
+	const picture = site.seo.image && new URL(site.seo.image, home).href;
+	// Tells search engines that this page is about one person.
+	const about = JSON.stringify({
+		'@context': 'https://schema.org', '@type': 'ProfilePage', url: home,
+		mainEntity: { '@type': 'Person', name: site.name, url: home, description: site.hero.role, sameAs: site.links.map((link) => link.url) }
+	}).replace(/</g, '\\u003c');
 </script>
 
 <svelte:head>
 	<title>{site.seo.title}</title>
 	<meta name="description" content={site.seo.description} />
+	<link rel="canonical" href={home} />
 	<meta property="og:type" content="website" />
+	<meta property="og:url" content={home} />
+	<meta property="og:site_name" content={site.name} />
 	<meta property="og:title" content={site.seo.title} />
 	<meta property="og:description" content={site.seo.description} />
-	<meta name="twitter:card" content="summary" />
+	{#if picture}
+		<meta property="og:image" content={picture} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content="{site.name}, {site.hero.role}" />
+	{/if}
+	<meta name="twitter:card" content={picture ? 'summary_large_image' : 'summary'} />
+	{@html `<script type="application/ld+json">${about}<\/script>`}
 </svelte:head>
 
 <a class="skip" href="#main">Skip to content</a>
+{#if show.character}<Companion />{/if}
 <SiteNav />
-<main id="main">
+<main id="main" class:paused={scenes.paused}>
 	<Hero />
 
 	{#if show.market}<div id="market" class="wrap book"><OrderBook /></div>{/if}
@@ -136,12 +157,13 @@
 		</div>
 	</section>
 </main>
-{#if show.character}<Companion />{/if}
-<footer class="wrap"><span>© {new Date().getFullYear()} {site.name}{#each others as link (link.url)}<a href={link.url} target="_blank" rel="me noopener noreferrer">{link.label}</a>{/each}</span><span>{site.footer}</span></footer>
+<footer class="wrap">
+	<span>© {new Date().getFullYear()} {site.name}{#each others as link (link.url)}<a href={link.url} target="_blank" rel="me noopener noreferrer">{link.label}</a>{/each}</span>
+	<p>{site.footer}</p>
+	<div><Socials /></div>
+</footer>
 
 <style>
-	.skip { position: fixed; left: 1rem; top: -4rem; z-index: 30; padding: 0.75rem 1rem; background: rgb(var(--accent)); color: rgb(var(--on-accent)); border-radius: 0.5rem; }
-	.skip:focus { top: 0.75rem; }
 	.book { padding-block: clamp(2.5rem, 5vw, 4rem) 0; }
 	.block { padding-block: var(--section); }
 	.tinted { background: rgb(var(--surface-lowest)); }
@@ -190,9 +212,16 @@
 	.portrait { grid-area: portrait; align-self: center; }
 	.contact h2 { font-size: clamp(2.25rem, 5.4vw, 4.75rem); max-width: 14ch; }
 	.contact .big { margin-bottom: 0; }
-	footer a { margin-left: 1.25rem; padding-block: 0.75rem; }
-	footer a:hover { color: rgb(var(--primary)); text-decoration: underline; text-underline-offset: 0.25em; }
-	footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; padding-block: 2rem; font-size: 0.9375rem; color: rgb(var(--on-surface-variant)); }
+	footer span a { margin-left: 1.25rem; padding-block: 0.75rem; }
+	footer span a:hover { color: rgb(var(--primary)); text-decoration: underline; text-underline-offset: 0.25em; }
+	footer { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; padding-block: 1.5rem; font-size: 0.9375rem; color: rgb(var(--on-surface-variant)); }
+	footer p { margin: 0; }
+	/* The icons themselves line up with the edge of the page. */
+	footer div { margin-right: -0.75rem; }
+	@media (max-width: 860px) {
+		footer { flex-wrap: wrap; }
+		footer p { order: 1; width: 100%; }
+	}
 
 	@media (max-width: 860px) {
 		.metrics { grid-template-columns: 1fr 1fr; justify-content: stretch; }
