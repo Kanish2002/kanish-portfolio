@@ -218,12 +218,13 @@ const surfaceShader = /* glsl */ `
 		// Water rings: crests catch the light and troughs fall into shade, so crossing rings make a pattern.
 		float crest = smoothstep(0.015, 0.16, wave.z), trough = smoothstep(0.015, 0.16, -wave.z);
 		c = mix(c, tone, crest * 0.55) * (1.0 - trough * mix(0.5, 0.14, paper));
-		// Polished light: a pool around the pointer or marble, and a band that crosses the land.
+		// Polished light: a pool around the pointer or marble, and a band that crosses the land. Bright sand gets little of
+		// it, so words in front of the land stay easy to read.
 		vec2 apart = vPos.xz - uGlow.xy;
 		float halo = exp(-dot(apart, apart) * 0.05) * uGlow.z;
 		float band = exp(-squared((vPos.x * 0.55 - vPos.z * 0.35 - uSweep) * 0.42));
 		float gloss = squared(light * light * light);
-		c += tone * (halo * 0.08 + band * (0.06 + 0.15 * gloss)) * paperless;
+		c += tone * (halo * 0.08 + band * (0.07 + 0.16 * gloss)) * paperless * (1.0 - 0.8 * min(1.0, max(c.r, c.g)));
 		c *= 1.0 - line * mix(0.74, 0.64, paper);
 		#ifdef TRAIL
 			// A dashed line shows the way ahead.

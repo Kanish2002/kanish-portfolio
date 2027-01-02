@@ -116,7 +116,7 @@
 	.sandbox :is(h1 span, .role, .place, .proof, .intro, .caption p) { text-shadow: 0 0 0.5rem rgb(var(--surface)), 0 0 1.4rem rgb(var(--surface)); }
 	.copy { position: relative; z-index: 1; padding-top: calc(var(--nav) + clamp(2rem, 9vh, 6rem)); pointer-events: none; }
 	.copy a { pointer-events: auto; }
-	.sandbox .copy::before { content: ''; position: absolute; z-index: -1; left: calc(var(--gutter) - 17rem); bottom: -4.5rem; width: 77rem; height: 34rem; background: radial-gradient(closest-side, rgb(var(--surface) / 0.72), rgb(var(--surface) / 0.64) 60%, transparent); }
+	.sandbox .copy::before { content: ''; position: absolute; z-index: -1; left: calc(var(--gutter) - 17rem); bottom: -4.5rem; width: 77rem; height: 42rem; background: radial-gradient(closest-side, rgb(var(--surface) / 0.76), rgb(var(--surface) / 0.7) 60%, transparent); }
 	/* On wide screens the same links are in the menu bar. */
 	.social { display: none; position: absolute; right: calc(var(--gutter) - 0.75rem); top: calc(var(--nav) + clamp(2rem, 9vh, 6rem) - 0.625rem); }
 	@media (max-width: 1000px) { .social { display: block; } }
@@ -136,13 +136,19 @@
 	.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.6rem; }
 	.caption { position: relative; z-index: 1; display: flex; align-items: end; gap: 1rem 2rem; padding-block: 2rem 1.75rem; padding-right: max(var(--gutter), 17rem); }
 	.caption p { max-width: 29rem; margin: 0; font-size: 0.9375rem; line-height: 1.5; }
-	.sandbox .caption::before { content: ''; position: absolute; z-index: -1; left: calc(var(--gutter) - 9rem); bottom: -3rem; width: 47rem; height: 13rem; background: radial-gradient(closest-side, rgb(var(--surface) / 0.72), rgb(var(--surface) / 0.56) 55%, transparent); pointer-events: none; }
+	.sandbox .caption::before { content: ''; position: absolute; z-index: -1; left: calc(var(--gutter) - 9rem); bottom: -3rem; width: 47rem; height: 13rem; background: radial-gradient(closest-side, rgb(var(--surface) / 0.78), rgb(var(--surface) / 0.66) 60%, transparent); pointer-events: none; }
 	.moves { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+	/* Tablets: the buttons go below the words, clear of the corner character's speech bubble. */
+	@media (max-width: 1000px) {
+		.caption { flex-direction: column; align-items: start; }
+		.caption p { max-width: 22rem; }
+		.sandbox .caption::before { width: 43rem; height: 20rem; }
+	}
 	@media (max-width: 760px) {
 		h1 { font-size: 21vw; }
 		.sandbox .copy::before { left: -55%; bottom: 1.5rem; width: 210%; height: 30rem; }
 		.sandbox .caption::before { inset: -1rem 0 0; width: auto; height: auto; background: linear-gradient(transparent, rgb(var(--surface) / 0.66) 30%); }
-		.caption { flex-direction: column; align-items: start; padding-right: 7rem; }
+		.caption { padding-right: 7rem; }
 	}
 	/* Short phones: both buttons stay in the first view. */
 	@media (max-width: 760px) and (max-height: 720px) {
