@@ -6,8 +6,9 @@ Personal portfolio: a 3D land that works like the augmented reality sandbox in t
 
 - SvelteKit and TypeScript, statically generated
 - three.js for the 3D scenes in `src/lib/three/`, loaded after the page text: the opening land and the career journey (`terrain.ts`), the candlesticks and the cube
-  - `ground.ts` makes a new random land on every visit: hills, hollows and lakes, with the small bumps of sand that give the contour lines their ragged run
+  - `ground.ts` makes a new random land on every visit: hills, hollows and lakes, with the small bumps of sand that give the contour lines their ragged run. The opening land has no end: it travels away while new strips of it come in at the front
   - `water.ts` works out lakes and streams on the graphics card. The land is a grid of cells, and each one passes water on to its lower neighbours, so rain runs downhill and stays in the hollows
+  - `waves.ts` carries the rings of a click across a lake and back from its shores. Only water has them
 - `src/lib/rain.ts` for the rain in front of the page. It starts when someone holds still, and lands on the letters, buttons and cards
 - `src/lib/face.ts` for the moving portrait: it plays the eye, lid, brow and mouth frames in `static/me/face.webp` over the flat outfit pictures
 - Sveltia CMS for private editing at `/admin`
@@ -17,7 +18,7 @@ Personal portfolio: a 3D land that works like the augmented reality sandbox in t
 
 All text and settings live in `src/lib/content/*.json`. Change them there, or use the private editor at `/admin`. Each save is a commit to `main`, which redeploys the site.
 
-**Switches and defaults** in the editor turns whole sections on or off and sets the colour theme, the colours of the 3D land, whether the land is new on every visit, and the outfits. The theme can stay the same, be random on every visit, or keep changing by itself, and *My own theme* builds a new one from a single colour. Every job, project, result, award, number and profile link also has its own *Show on the site* switch. Entries switched off are left out of the published site completely, text and pictures. They stay in the content file, so anyone who can see this repository can still read them there.
+**Switches and defaults** in the editor turns whole sections on or off and sets the colour theme, the colours of the 3D land, whether the land is new on every visit and keeps moving, and the outfits. The theme can stay the same, be random on every visit, or keep changing by itself, and *My own theme* builds a new one from a single colour. Every job, project, result, award, number and profile link also has its own *Show on the site* switch. Entries switched off are left out of the published site completely, text and pictures. They stay in the content file, so anyone who can see this repository can still read them there.
 
 When you add a new field to a content file, add it to `static/admin/config.yml` too.
 

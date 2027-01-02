@@ -159,9 +159,10 @@ export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRender
 		onTheme(renderer);
 		wake();
 	};
-	const redo: (() => void)[] = [];
+	const once: (() => void)[] = [];
+	const prepare = () => { for (const run of once) run(); };
 	// Phones drop the graphics of pages in the background. Colours and pictures drawn only once have to be set again then.
-	const restore = () => { for (const run of redo) run(); theme(); };
+	const restore = () => { if (ready) prepare(); theme(); };
 	const sizes = new ResizeObserver(resize);
 	const sight = new IntersectionObserver((entries) => { visible = entries[entries.length - 1].isIntersecting; last = 0; wake(); }, { rootMargin: '10%' });
 	const themes = new MutationObserver(theme);
@@ -179,8 +180,8 @@ export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRender
 		scene, camera, renderer, wake,
 		/** How much finer the picture is than the sharpest one on a page nobody has zoomed. Lines measured in pixels need it to keep their width. */
 		get density() { return density; },
-		/** Runs again whenever the browser took the graphics away and gave them back. */
-		onRestore(run: () => void) { redo.push(run); },
+		/** For pictures that are drawn only once: runs before the first frame, and again when the browser took the graphics away and gave them back. */
+		before(run: () => void) { once.push(run); },
 		start() {
 			theme();
 			resize();
@@ -188,6 +189,7 @@ export function stage(canvas: HTMLCanvasElement, onTheme: (renderer: WebGLRender
 			// so nothing stalls when it scrolls into view.
 			renderer.compileAsync(scene, camera).then(() => {
 				if (gone) return;
+				prepare();
 				ready = true;
 				wake();
 				const idle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 60));

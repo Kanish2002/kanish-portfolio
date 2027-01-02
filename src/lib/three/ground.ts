@@ -1,4 +1,4 @@
-import { DataTexture, DataUtils, HalfFloatType, LinearFilter, RedFormat, RGFormat, WebGLRenderTarget, type IUniform, type Texture, type Vector4, type WebGLRenderer } from 'three';
+import { DataTexture, DataUtils, HalfFloatType, LinearFilter, RepeatWrapping, RGFormat, WebGLRenderTarget, type IUniform, type Texture, type Vector4, type WebGLRenderer } from 'three';
 import { canDraw, filler } from './stage';
 
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -51,10 +51,17 @@ export const landscape = (seed: number, seen: [x: number, z: number][], wet: num
 /** Which part of the world a land covers: its far left corner, how wide it is and how long. */
 export type Place = { x: number; z: number; width: number; length: number };
 
+const LOW = 0.3, RISES = 7;
+/** New land arrives low at the front, where it would stand in front of the rest, and rises on its way out. */
+export const rise = (height: number, beyond: number) => (height > 0 ? height * mix(LOW, 1, ((t) => t * t * (3 - 2 * t))(Math.min(1, Math.max(0, beyond / RISES)))) : height);
+export const rises = /* glsl */ `
+	uniform float uFront; // where new land arrives
+	float rise(float height, float z) { return height > 0.0 ? height * mix(${LOW}, 1.0, smoothstep(0.0, ${RISES.toFixed(1)}, uFront - z)) : height; }
+`;
+
 // A cubic curve through the grid points, from four filtered reads, with the unevenness of real sand on top of it.
 const groundShader = /* glsl */ `
 	uniform highp sampler2D uCoarse;
-	uniform vec2 uSize;
 	uniform vec4 uPlace;
 	varying vec2 vUv;
 	float dice(ivec2 at) {
@@ -63,64 +70,70 @@ const groundShader = /* glsl */ `
 		return float((h ^ (h >> 16)) & 65535u) / 65535.0 - 0.5;
 	}
 	/** Points at random heights with straight slopes between them: that is what gives contour lines their small corners. */
-	float uneven(vec2 at) {
-		vec2 i = floor(at), f = at - i;
-		ivec2 p = ivec2(i);
-		return mix(mix(dice(p), dice(p + ivec2(1, 0)), f.x), mix(dice(p + ivec2(0, 1)), dice(p + 1), f.x), f.y);
+	float uneven(float size) {
+		vec2 count = round(uPlace.zw / size), at = vUv * count, i = floor(at), f = at - i;
+		// The last row meets the first one again, so the land can go on and on.
+		ivec2 a = ivec2(i), b = ivec2(a.x + 1, (a.y + 1) % int(count.y));
+		return mix(mix(dice(a), dice(ivec2(b.x, a.y)), f.x), mix(dice(ivec2(a.x, b.y)), dice(b), f.x), f.y);
 	}
 	void main() {
-		vec2 at = vUv * uSize - 0.5, i = floor(at), f = at - i, b = 1.0 - f;
+		vec2 size = vec2(textureSize(uCoarse, 0)), at = vUv * size - 0.5, i = floor(at), f = at - i, b = 1.0 - f;
 		vec2 w0 = b * b * b / 6.0, w1 = (3.0 * f * f * f - 6.0 * f * f + 4.0) / 6.0, w3 = f * f * f / 6.0;
 		vec2 g0 = w0 + w1, g1 = 1.0 - g0;
-		vec2 near = (i - 0.5 + w1 / g0) / uSize, far = (i + 1.5 + w3 / g1) / uSize;
+		vec2 near = (i - 0.5 + w1 / g0) / size, far = (i + 1.5 + w3 / g1) / size;
 		float height = g0.y * (g0.x * textureLod(uCoarse, near, 0.0).r + g1.x * textureLod(uCoarse, vec2(far.x, near.y), 0.0).r)
 			+ g1.y * (g0.x * textureLod(uCoarse, vec2(near.x, far.y), 0.0).r + g1.x * textureLod(uCoarse, far, 0.0).r);
-		vec2 place = uPlace.xy + vUv * uPlace.zw;
-		float sand = uneven(place / 0.11) * 0.06 + uneven(place / 0.37 + 40.0) * 0.09;
-		gl_FragColor = vec4(height + sand, height, 0.0, 1.0);
+		gl_FragColor = vec4(height + uneven(0.11) * 0.06 + uneven(0.37) * 0.09, height, 0.0, 1.0);
 	}
 `;
 
 type Shared = { uGround: IUniform<Texture | null>; uPlace: IUniform<Vector4> };
 
 /**
- * Works out a land once and keeps it as a picture for the graphics card: the height of the sand with its bumps (red) and
- * without them (green). `gap` is the distance between the points worked out here; the picture is `finer` times as fine.
+ * Keeps a land as a picture for the graphics card: the height of the sand with its bumps (red) and without them (green).
+ * `gap` is the distance between the points worked out here; the picture is `finer` times as fine. Its rows go round and
+ * round, so when the land moves on, only the strip that comes in is new, and it replaces the one that went out of sight.
  */
 export function createGround(renderer: WebGLRenderer, uniforms: Shared, { x: left, z: back, width, length }: Place, gap: number, finer: number, height: (x: number, z: number) => number) {
 	const cols = Math.round(width / gap), rows = Math.round(length / gap);
-	const heights = new Float32Array(cols * rows);
-	for (let r = 0, i = 0; r < rows; r++) for (let c = 0; c < cols; c++) heights[i++] = height(left + ((c + 0.5) / cols) * width, back + ((r + 0.5) / rows) * length);
+	const points = new Uint16Array(cols * rows * 2);
+	// Half-size numbers are exact enough here, and every device can blend between them.
+	const coarse = new DataTexture(points, cols, rows, RGFormat, HalfFloatType);
+	coarse.wrapT = RepeatWrapping;
+	coarse.minFilter = coarse.magFilter = LinearFilter;
+	let known = 0, laid = rows; // rows worked out, and drawn, since the beginning
+	const learn = (until: number) => {
+		for (; known < until; known++) for (let c = 0, i = (known % rows) * cols * 2; c < cols; c++, i += 2)
+			points[i] = points[i + 1] = DataUtils.toHalfFloat(height(left + ((c + 0.5) / cols) * width, back + ((known + 0.5) / rows) * length));
+		coarse.needsUpdate = true;
+	};
 	uniforms.uPlace.value.set(left, back, width, length);
 
-	// Half-size numbers are exact enough here, and every device can blend between them. A few cannot draw them, and get the land as it is.
-	const picture = (channels: 1 | 2) => {
-		const data = Uint16Array.from({ length: heights.length * channels }, (_, i) => DataUtils.toHalfFloat(heights[Math.floor(i / channels)]));
-		const texture = new DataTexture(data, cols, rows, channels === 1 ? RedFormat : RGFormat, HalfFloatType);
-		texture.minFilter = texture.magFilter = LinearFilter;
-		texture.needsUpdate = true;
-		return texture;
-	};
+	// A few devices cannot draw numbers into a picture, and get the land as it is.
 	const able = canDraw(renderer);
-	const target = new WebGLRenderTarget(cols * finer, rows * finer, { type: HalfFloatType, format: RGFormat, depthBuffer: false });
-	const draw = () => {
-		if (!able) return;
-		const coarse = picture(1), sheet = filler(renderer, { uCoarse: { value: coarse }, uSize: { value: [cols, rows] }, uPlace: uniforms.uPlace }, groundShader);
-		sheet.into(target);
-		sheet.dispose();
-		coarse.dispose();
-	};
-	draw();
-	const shown = able ? target.texture : picture(2);
-	uniforms.uGround.value = shown;
+	const fine = new WebGLRenderTarget(cols * finer, rows * finer, { type: HalfFloatType, format: RGFormat, wrapT: RepeatWrapping, depthBuffer: false });
+	const sheet = filler(renderer, { uCoarse: { value: coarse }, uPlace: uniforms.uPlace }, groundShader);
+	if (able) sheet.prepare(fine);
+	// The curve through a row also needs the two rows after it.
+	learn(rows + 2);
+	uniforms.uGround.value = able ? fine.texture : coarse;
 	return {
-		draw,
-		/** Height of the sand at a place, without its bumps. */
-		at(x: number, z: number) {
-			const c = Math.max(0, Math.min(cols - 1.001, ((x - left) / width) * cols - 0.5)), r = Math.max(0, Math.min(rows - 1.001, ((z - back) / length) * rows - 0.5));
-			const i = Math.floor(c), j = Math.floor(r), at = j * cols + i;
-			return mix(mix(heights[at], heights[at + 1], c - i), mix(heights[at + cols], heights[at + cols + 1], c - i), r - j);
+		/** All of it, before anything else uses it. */
+		draw() {
+			fine.scissorTest = false;
+			if (able) sheet.into(fine);
 		},
-		dispose() { target.dispose(); shown.dispose(); }
+		/** Moves the land on: `far` counts from where it began. Says how much land there has been by now, as a length. */
+		move(far: number) {
+			uniforms.uPlace.value.y = back - (far % length);
+			for (const until = rows + Math.ceil(far / gap); laid < until; laid++) {
+				learn(laid + 3);
+				fine.scissor.set(0, (laid % rows) * finer, cols * finer, finer);
+				fine.scissorTest = true;
+				if (able) sheet.into(fine);
+			}
+			return laid * gap;
+		},
+		dispose() { fine.dispose(); coarse.dispose(); sheet.dispose(); }
 	};
 }

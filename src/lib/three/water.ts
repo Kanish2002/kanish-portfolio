@@ -1,30 +1,25 @@
-import { FloatType, HalfFloatType, LinearFilter, NearestFilter, RGBAFormat, RGFormat, WebGLRenderTarget, type IUniform, type PixelFormat, type Texture, type Vector3, type Vector4, type WebGLRenderer } from 'three';
-import type { Place } from './ground';
+import { FloatType, HalfFloatType, LinearFilter, NearestFilter, RepeatWrapping, RGBAFormat, RGFormat, WebGLRenderTarget, type IUniform, type PixelFormat, type Texture, type Vector4, type WebGLRenderer } from 'three';
+import { rises, type Place } from './ground';
 import { filler } from './stage';
 
 // Water the way the real sandbox works it out. The land is a grid of small cells that each hold some water, and pipes to
 // the four neighbours carry it to wherever the surface is lower. So rain finds its own way down the slopes, gathers in
 // the hollows and stays there.
 
-/** Press into the sand: a dent with a soft raised rim. Slope in xy, height in z. */
-export const press = /* glsl */ `
-	uniform vec3 uPointer; // x, z, strength
-	vec3 press(vec2 at) {
-		if (uPointer.z < 0.001) return vec3(0.0);
-		vec2 away = at - uPointer.xy;
-		float d = length(away);
-		float rim = 0.3 * exp(-(d - 2.3) * (d - 2.3) * 1.6);
-		float dent = 1.5 * exp(-d * d * 0.55);
-		return uPointer.z * vec3(away / max(d, 0.001) * (dent * 1.1 * d - rim * 3.2 * (d - 2.3)), rim - dent);
-	}
+// The rows of every grid here go round and round like those of the land itself, so the newest one lies beside the oldest.
+export const rounds = /* glsl */ `
+	uniform ivec2 uGrid;
+	uniform ivec2 uNew; // the row that came in last, and how many came with it
+	/** Land that has just come in. The last row always counts, so nothing gets from one end of the land to the other. */
+	bool fresh(int row) { return (uNew.x - row + uGrid.y) % uGrid.y < uNew.y; }
+	ivec2 within(ivec2 at) { return ivec2(clamp(at.x, 0, uGrid.x - 1), (at.y + uGrid.y) % uGrid.y); }
 `;
-
 const cells = /* glsl */ `
+	${rounds}
 	uniform highp sampler2D uCells; // in each cell: how deep the water is, and the height of the sand under it
 	uniform highp sampler2D uPipes; // what runs out of each cell in one step: to the left, right, back and front
-	uniform ivec2 uGrid;
 	const ivec2 X = ivec2(1, 0), Z = ivec2(0, 1);
-	vec2 cell(ivec2 at) { return texelFetch(uCells, clamp(at, ivec2(0), uGrid - 1), 0).xy; }
+	vec2 cell(ivec2 at) { return texelFetch(uCells, within(at), 0).xy; }
 	float surface(ivec2 at) { vec2 here = cell(at); return here.x + here.y; }
 `;
 
@@ -32,6 +27,8 @@ const pipeShader = /* glsl */ `
 	${cells}
 	void main() {
 		ivec2 at = ivec2(gl_FragCoord.xy);
+		gl_FragColor = vec4(0.0);
+		if (fresh(at.y)) return;
 		vec2 here = cell(at);
 		vec4 drop = here.x + here.y - vec4(surface(at - X), surface(at + X), surface(at - Z), surface(at + Z));
 		vec4 run = max(vec4(0.0), texelFetch(uPipes, at, 0) * 0.985 + drop * 0.2);
@@ -43,20 +40,20 @@ const pipeShader = /* glsl */ `
 
 const cellShader = /* glsl */ `
 	${cells}
-	${press}
+	${rises}
 	uniform highp sampler2D uGround;
 	uniform vec4 uPlace;
+	uniform float uBack; // the far end of the land
 	uniform float uRain; // how much falls in one step
 	uniform float uTurn; // a new number every step
-	uniform bool uFill;
-	vec4 pipes(ivec2 at) { return at.x < 0 || at.y < 0 || at.x >= uGrid.x || at.y >= uGrid.y ? vec4(0.0) : texelFetch(uPipes, at, 0); }
+	varying vec2 vUv;
+	vec4 pipes(ivec2 at) { return at.x < 0 || at.x >= uGrid.x ? vec4(0.0) : texelFetch(uPipes, within(at), 0); }
 	void main() {
 		ivec2 at = ivec2(gl_FragCoord.xy);
-		vec2 part = (vec2(at) + 0.5) / vec2(uGrid);
-		float sand = textureLod(uGround, part, 0.0).r;
+		float sand = rise(textureLod(uGround, vUv, 0.0).r, uBack + mod(uPlace.y + vUv.y * uPlace.w - uBack, uPlace.w));
 		float usual = max(0.0, -sand); // lakes lie at height 0
 		float deep = usual;
-		if (!uFill) {
+		if (!fresh(at.y)) {
 			deep = cell(at).x - dot(pipes(at), vec4(1.0)) + pipes(at + X).x + pipes(at - X).y + pipes(at + Z).z + pipes(at - Z).w;
 			// Rain comes as single drops, here and there.
 			if (uRain > 0.0) deep += uRain * 50.0 * step(0.98, fract(sin(dot(vec2(at), vec2(12.9898, 78.233)) + uTurn) * 43758.5453));
@@ -64,7 +61,7 @@ const cellShader = /* glsl */ `
 			float over = deep - usual;
 			deep -= over > 0.0 ? min(over, 0.00002 + over * over * 0.0005) : max(over, -0.0008);
 		}
-		gl_FragColor = vec4(max(deep, 0.0), sand + press(uPlace.xy + part * uPlace.zw).z, 0.0, 1.0);
+		gl_FragColor = vec4(max(deep, 0.0), sand, 0.0, 1.0);
 	}
 `;
 
@@ -80,70 +77,75 @@ const poolShader = /* glsl */ `
 `;
 
 const STEP = 1 / 60;
-type Shared = { uGround: IUniform<Texture | null>; uPlace: IUniform<Vector4>; uPointer: IUniform<Vector3>; uPool: IUniform<Texture | null> };
+type Shared = { uGround: IUniform<Texture | null>; uPlace: IUniform<Vector4>; uFront: IUniform<number>; uPool: IUniform<Texture | null> };
+
+/** What every grid of water needs: its size, a way to make pictures of that size, and which rows are new. */
+export const grid = (renderer: WebGLRenderer, { width, length }: Place, gap: number) => {
+	const size = [Math.round(width / gap), Math.round(length / gap)];
+	const make = (format: PixelFormat, type: typeof FloatType | typeof HalfFloatType, filter: typeof NearestFilter | typeof LinearFilter = LinearFilter) =>
+		new WebGLRenderTarget(size[0], size[1], { format, type, minFilter: filter, magFilter: filter, wrapT: RepeatWrapping, depthBuffer: false });
+	return { size, make, newest: { value: [size[1] - 1, size[1]] }, exact: renderer.extensions.has('EXT_color_buffer_float') ? FloatType : HalfFloatType };
+};
 
 /**
  * Lakes, streams and puddles on a land. The land's shader finds them in `uPool`: how deep the water is, the slope of its
- * surface both ways, and how fast it runs.
+ * surface both ways, and how fast it runs. `settles` is how many seconds the water still moves after the rain.
  */
-export function createWater(renderer: WebGLRenderer, uniforms: Shared, { z: back, width, length }: Place, gap: number) {
-	const cols = Math.round(width / gap), rows = Math.round(length / gap);
-	const exact = renderer.extensions.has('EXT_color_buffer_float') ? FloatType : HalfFloatType;
-	const make = (format: PixelFormat, type: typeof FloatType | typeof HalfFloatType, filter: typeof NearestFilter | typeof LinearFilter = NearestFilter) =>
-		new WebGLRenderTarget(cols, rows, { format, type, minFilter: filter, magFilter: filter, depthBuffer: false });
-	let cellsNow = make(RGFormat, exact), cellsNext = make(RGFormat, exact), pipesNow = make(RGBAFormat, HalfFloatType), pipesNext = make(RGBAFormat, HalfFloatType);
-	const pool = make(RGBAFormat, HalfFloatType, LinearFilter);
+export function createWater(renderer: WebGLRenderer, uniforms: Shared, place: Place, gap: number, settles: number) {
+	const { size, make, newest, exact } = grid(renderer, place, gap), [cols, count] = size;
+	let cellsNow = make(RGFormat, exact, NearestFilter), cellsNext = make(RGFormat, exact, NearestFilter), pipesNow = make(RGBAFormat, HalfFloatType, NearestFilter), pipesNext = make(RGBAFormat, HalfFloatType, NearestFilter);
+	const pool = make(RGBAFormat, HalfFloatType);
 	uniforms.uPool.value = pool.texture;
 
 	const own = {
-		uCells: { value: cellsNow.texture }, uPipes: { value: pipesNow.texture }, uGrid: { value: [cols, rows] }, uGap: { value: gap }, uRain: { value: 0 }, uTurn: { value: 0 }, uFill: { value: true },
-		uGround: uniforms.uGround, uPlace: uniforms.uPlace, uPointer: uniforms.uPointer
+		uCells: { value: cellsNow.texture }, uPipes: { value: pipesNow.texture }, uGrid: { value: size }, uNew: newest, uGap: { value: gap }, uBack: { value: place.z }, uRain: { value: 0 }, uTurn: { value: 0 },
+		uGround: uniforms.uGround, uPlace: uniforms.uPlace, uFront: uniforms.uFront
 	};
 	const pipePass = filler(renderer, own, pipeShader), cellPass = filler(renderer, own, cellShader), poolPass = filler(renderer, own, poolShader);
-	const fill = () => {
-		cellPass.into(cellsNext);
-		[cellsNow, cellsNext] = [cellsNext, cellsNow];
-		own.uCells.value = cellsNow.texture;
-	};
+	pipePass.prepare(pipesNow);
+	cellPass.prepare(cellsNow);
+	poolPass.prepare(pool);
 	const run = () => {
 		pipePass.into(pipesNext);
 		[pipesNow, pipesNext] = [pipesNext, pipesNow];
 		own.uPipes.value = pipesNow.texture;
-		fill();
+		cellPass.into(cellsNext);
+		[cellsNow, cellsNext] = [cellsNext, cellsNow];
+		own.uCells.value = cellsNow.texture;
 	};
-	/** The lakes full and still, and everything else dry. */
-	const start = () => {
-		for (const target of [pipesNow, pipesNext]) renderer.initRenderTarget(target);
-		for (const target of [cellsNow, cellsNext, pool]) target.scissorTest = false;
-		own.uFill.value = true;
-		fill();
-		fill();
-		own.uFill.value = false;
-		poolPass.into(pool);
-	};
-	start();
 
-	let clock = 0, awake = 0;
+	let clock = 0, awake = 0, known = count;
 	return {
-		start,
+		/** The lakes full and still, and everything else dry. */
+		start() {
+			for (const target of [cellsNow, cellsNext, pipesNow, pipesNext, pool]) target.scissorTest = false;
+			newest.value[1] = count;
+			run();
+			run();
+			newest.value[1] = 1;
+			poolPass.into(pool);
+		},
 		/** Moves water only in this stretch of the land from now on. Elsewhere it stands still. */
 		between(far: number, near: number) {
-			const first = Math.max(0, Math.floor((far - back) / gap)), last = Math.min(rows, Math.ceil((near - back) / gap));
+			const first = Math.max(0, Math.floor((far - place.z) / gap)), last = Math.min(count, Math.ceil((near - place.z) / gap));
 			for (const target of [cellsNow, cellsNext, pipesNow, pipesNext, pool]) {
 				target.scissor.set(0, first, cols, last - first);
 				target.scissorTest = true;
 			}
 		},
-		/** Moves the water on. `rain` is how hard it rains, 0 to 1, and `stirred` whether something moves in it. */
-		step(dt: number, rain: number, stirred: boolean) {
-			// Once it has settled there is nothing to work out until the next rain or touch.
-			awake = Math.max(awake - dt, rain > 0 ? 90 : stirred ? 5 : 0);
-			if (awake <= 0) return;
-			clock += dt;
-			const steps = Math.min(3, Math.round(clock / STEP));
+		/** Moves the water on. `rain` is how hard it rains, 0 to 1, and `land` how much land there has been by now. */
+		step(dt: number, rain: number, land = place.length) {
+			const laid = Math.round(land / gap);
+			// Once it has settled there is nothing to work out until the next rain or new land.
+			awake = Math.max(awake - dt, rain > 0 ? settles : 0);
+			if (awake > 0) clock += dt;
+			let steps = Math.min(3, Math.round(clock / STEP));
 			clock = Math.max(-STEP, Math.min(STEP, clock - steps * STEP));
-			own.uRain.value = rain * 0.00021;
+			if (laid > known) steps = Math.max(1, steps);
+			own.uRain.value = rain * 0.00014;
 			for (let i = 0; i < steps; i++) {
+				newest.value = [(laid - 1) % count, Math.max(1, laid - known)];
+				known = laid;
 				own.uTurn.value = Math.random() * 6.283;
 				run();
 			}

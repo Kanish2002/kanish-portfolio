@@ -56,14 +56,14 @@
 		const press = (event: PointerEvent) => {
 			if (still || (event.target as Element).closest('a, button')) return;
 			terrain?.ripple(at(event));
-			if (event.pointerType === 'touch') rest(event);
+			if (event.pointerType === 'touch') move(event);
 		};
-		const lift = (event: PointerEvent) => { if (event.pointerType === 'touch') rain?.rest(null); };
 		const leave = () => { terrain?.point(null); rain?.rest(null); };
+		const lift = (event: PointerEvent) => { if (event.pointerType === 'touch') leave(); };
 		// The text is already on the page; the 3D code loads after it.
 		import('$lib/three/terrain').then(({ createOpeningLand }) => {
 			if (gone) return;
-			terrain = createOpeningLand(canvas, { still, sandbox, water: show.water, rain: rains, seed: anyLand(), raining: () => rain?.amount ?? 0 });
+			terrain = createOpeningLand(canvas, { still, moves: look.moving, sandbox, water: show.water, rain: rains, seed: anyLand(), raining: () => rain?.amount ?? 0 });
 			ready = true;
 			scroll();
 		}).catch((error) => {

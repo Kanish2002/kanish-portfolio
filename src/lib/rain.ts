@@ -7,7 +7,7 @@ type Drop = { x: number; y: number; end: number; size: number; hard: boolean };
 type Splash = { x: number; y: number; size: number; age: number; hard: boolean };
 
 const LEAN = 0.09; // how far drops drift sideways on their way down
-const LASTS = 0.34; // seconds a splash can be seen
+const LASTS = 0.26; // seconds a splash can be seen
 
 /** The top edge of large letters, one height for every pixel across. Every letter is measured where the browser put it. */
 const letterTops = (element: Element, box: DOMRect) => {
@@ -88,19 +88,19 @@ export function createRain(canvas: HTMLCanvasElement, ledges: () => Ledge[]) {
 		amount += ((raining ? 1 : 0) - amount) * (1 - Math.exp(-dt * (raining ? 3 : 2.2)));
 		if (amount > 0.05) {
 			const surfaces = ledges();
-			for (let due = amount * dt * width * 0.42 + Math.random(); due > 1; due--) fall(surfaces);
+			for (let due = amount * dt * width * 0.7 + Math.random(); due > 1; due--) fall(surfaces);
 		} else if (!raining) amount = 0;
 
 		ink.clearRect(0, 0, width, height);
 		ink.strokeStyle = colour;
 		const near = new Path2D(), far = new Path2D(), water = new Path2D();
 		drops = drops.filter((drop) => {
-			const length = 38 * drop.size, tip = Math.min(drop.end, drop.y), tail = drop.y - length;
+			const length = 12 * drop.size, tip = Math.min(drop.end, drop.y), tail = drop.y - length;
 			if (tail > drop.end) { splashes.push({ x: drop.x, y: drop.end, size: drop.size, age: 0, hard: drop.hard }); return false; }
 			const line = drop.size > 0.7 ? near : far;
 			line.moveTo(drop.x - (drop.end - tail) * LEAN, tail);
 			line.lineTo(drop.x - (drop.end - tip) * LEAN, tip);
-			drop.y += dt * (520 + 900 * drop.size);
+			drop.y += dt * (420 + 560 * drop.size);
 			return true;
 		});
 		splashes = splashes.filter((splash) => {
@@ -109,13 +109,13 @@ export function createRain(canvas: HTMLCanvasElement, ledges: () => Ledge[]) {
 			if (t > 1) return false;
 			// It bounces up in a few small drops, higher from something hard than from sand.
 			for (const way of splash.hard ? [-1, 0.25, 1] : [-0.6, 0.6]) {
-				const side = x + way * (3 + 10 * t) * size, up = y - (splash.hard ? 26 : 12) * size * (1.3 - Math.abs(way) * 0.5) * 4 * t * (1 - t);
+				const side = x + way * (1 + 5 * t) * size, up = y - (splash.hard ? 11 : 5) * size * (1.3 - Math.abs(way) * 0.5) * 4 * t * (1 - t);
 				(splash.hard ? water : near).moveTo(side, up);
 				(splash.hard ? water : near).lineTo(side + 0.1, up);
 			}
 			return true;
 		});
-		for (const [path, alpha, thick] of [[far, 0.38, 1], [near, 0.58, 1.6], [water, 0.8, 2.2]] as const) {
+		for (const [path, alpha, thick] of [[far, 0.5, 0.7], [near, 0.72, 0.95], [water, 0.85, 1.1]] as const) {
 			ink.globalAlpha = alpha;
 			ink.lineWidth = thick;
 			ink.stroke(path);

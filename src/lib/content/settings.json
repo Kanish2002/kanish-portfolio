@@ -21,6 +21,7 @@
   "look": {
     "land": "sandbox",
     "newLand": true,
+    "moving": true,
     "outfit": "plaid",
     "portrait": "navy"
   },

@@ -110,7 +110,13 @@ collections:
                 default: sandbox
               - name: newLand
                 label: "New land on every visit"
-                hint: "Hills and lakes in new places each time, on the opening screen and in the career journey. Off always shows the same land."
+                hint: "Hills and lakes in new places each time, on the opening screen and in the career journey. Off always starts with the same land."
+                widget: boolean
+                default: true
+                required: false
+              - name: moving
+                label: "The opening land keeps moving"
+                hint: "It travels away while new hills and lakes come in at the front. Off leaves it standing still, like sand in a box."
                 widget: boolean
                 default: true
                 required: false
