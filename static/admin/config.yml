@@ -277,7 +277,7 @@ collections:
           - name: links
             label: "Profile links"
             widget: list
-            hint: "Instagram, LinkedIn and GitHub show as icons at the top of the page. Any other link goes in the footer."
+            hint: "Instagram, LinkedIn and GitHub show as icons at the top and the end of the page. Any other link shows by name in the footer."
             label_singular: link
             collapsed: true
             summary: "{{label}}"

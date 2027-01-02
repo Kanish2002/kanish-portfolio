@@ -10,13 +10,14 @@
 	import Portrait from '$lib/components/Portrait.svelte';
 	import ContactForm from '$lib/components/ContactForm.svelte';
 	import { network } from '$lib/links';
+	import Socials from '$lib/components/Socials.svelte';
 	import Cube from '$lib/components/Cube.svelte';
 	import Gallery from '$lib/components/Gallery.svelte';
 	import Systems from '$lib/components/Systems.svelte';
 	import { awards, cases, projects, research, show, site, skills, systems } from '$lib/content';
 	import { scenes } from '$lib/scenes.svelte';
 
-	// Networks with an icon sit at the top of the page; the rest are listed here at the bottom.
+	// Profiles without an icon are listed by name.
 	const others = site.links.filter((link) => !network(link.url));
 
 	const home = `${site.address.replace(/\/+$/, '')}/`;
@@ -156,7 +157,11 @@
 		</div>
 	</section>
 </main>
-<footer class="wrap"><span>© {new Date().getFullYear()} {site.name}{#each others as link (link.url)}<a href={link.url} target="_blank" rel="me noopener noreferrer">{link.label}</a>{/each}</span><span>{site.footer}</span></footer>
+<footer class="wrap">
+	<span>© {new Date().getFullYear()} {site.name}{#each others as link (link.url)}<a href={link.url} target="_blank" rel="me noopener noreferrer">{link.label}</a>{/each}</span>
+	<p>{site.footer}</p>
+	<div><Socials /></div>
+</footer>
 
 <style>
 	.book { padding-block: clamp(2.5rem, 5vw, 4rem) 0; }
@@ -207,9 +212,16 @@
 	.portrait { grid-area: portrait; align-self: center; }
 	.contact h2 { font-size: clamp(2.25rem, 5.4vw, 4.75rem); max-width: 14ch; }
 	.contact .big { margin-bottom: 0; }
-	footer a { margin-left: 1.25rem; padding-block: 0.75rem; }
-	footer a:hover { color: rgb(var(--primary)); text-decoration: underline; text-underline-offset: 0.25em; }
-	footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; padding-block: 2rem; font-size: 0.9375rem; color: rgb(var(--on-surface-variant)); }
+	footer span a { margin-left: 1.25rem; padding-block: 0.75rem; }
+	footer span a:hover { color: rgb(var(--primary)); text-decoration: underline; text-underline-offset: 0.25em; }
+	footer { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; padding-block: 1.5rem; font-size: 0.9375rem; color: rgb(var(--on-surface-variant)); }
+	footer p { margin: 0; }
+	/* The icons themselves line up with the edge of the page. */
+	footer div { margin-right: -0.75rem; }
+	@media (max-width: 860px) {
+		footer { flex-wrap: wrap; }
+		footer p { order: 1; width: 100%; }
+	}
 
 	@media (max-width: 860px) {
 		.metrics { grid-template-columns: 1fr 1fr; justify-content: stretch; }
