@@ -60,9 +60,9 @@ const cellShader = /* glsl */ `
 			deep = cell(at).x - dot(pipes(at), vec4(1.0)) + pipes(at + X).x + pipes(at - X).y + pipes(at + Z).z + pipes(at - Z).w;
 			// Rain comes as single drops, here and there.
 			if (uRain > 0.0) deep += uRain * 50.0 * step(0.98, fract(sin(dot(vec2(at), vec2(12.9898, 78.233)) + uTurn) * 43758.5453));
-			// Puddles dry up slowly, and the lakes find their usual height again.
+			// Ponds stand for minutes, while a flood drains faster, and the lakes find their usual height again.
 			float over = deep - usual;
-			deep -= over > 0.0 ? min(over, 0.00006 + over * 0.0004) : max(over, -0.0008);
+			deep -= over > 0.0 ? min(over, 0.00002 + over * over * 0.0005) : max(over, -0.0008);
 		}
 		gl_FragColor = vec4(max(deep, 0.0), sand + press(uPlace.xy + part * uPlace.zw).z, 0.0, 1.0);
 	}
