@@ -108,6 +108,12 @@ collections:
                   - { label: "Sandbox: by height", value: sandbox }
                   - { label: "Same as the colour theme", value: theme }
                 default: sandbox
+              - name: newLand
+                label: "New land on every visit"
+                hint: "Hills and lakes in new places each time, on the opening screen and in the career journey. Off always shows the same land."
+                widget: boolean
+                default: true
+                required: false
               - name: outfit
                 label: "Default outfit of the corner character"
                 widget: select
@@ -128,17 +134,17 @@ collections:
                 default: true
                 required: false
               - name: water
-                label: "Moving water in the valleys"
+                label: "Light on the water"
                 widget: boolean
                 default: true
                 required: false
-                hint: "Ripples, foam and light in the blue parts of the opening land. Only with the sandbox colours."
+                hint: "Slow light on the lakes and glints in the streams. Only with the sandbox colours."
               - name: rain
                 label: "Rain when someone holds still"
                 widget: boolean
                 default: true
                 required: false
-                hint: "Also shows the 'Make it rain' button. Only with the sandbox colours."
+                hint: "It falls over the whole screen, runs downhill and fills the hollows, on the opening screen and in the career journey. Also shows the 'Make it rain' buttons. Only with the sandbox colours."
               - name: proof
                 label: "Line of proof on the opening screen"
                 widget: boolean

@@ -1,4 +1,4 @@
-// Simulated order book shared by the hero terrain and the depth panel. No real market data.
+// Simulated market shared by the chart and the order book. No real market data.
 import { scenes } from './scenes.svelte';
 
 export const DEPTH = 40;
@@ -10,7 +10,7 @@ export const random = () => {
 	return seed / 4294967296;
 };
 
-// Large resting orders ("walls") persist at a level and slowly fade, which forms the ridges.
+// Large resting orders ("walls") persist at a level and slowly fade.
 const makeSide = () =>
 	Array.from({ length: DEPTH }, (_, i) => 900 + random() * 1500 + (i % 9 === 5 ? 3200 : 0));
 
@@ -59,7 +59,7 @@ export function tick() {
 	book.bestBid = Math.round(market.price * 20) / 20;
 	const lean = market.pressure / 3;
 	for (const side of [book.bids, book.asks]) {
-		// Buying pressure builds the bid side of the terrain; selling builds the asks.
+		// Buying pressure builds the bids; selling builds the asks.
 		const rest = 1700 * (1 + (side === book.bids ? lean : -lean) * 0.75);
 		for (let n = 0; n < 5; n++) {
 			const i = Math.floor(random() * DEPTH);
@@ -91,18 +91,4 @@ export function live(onTick?: () => void) {
 		for (const run of listeners) run();
 	}, 100);
 	return () => { listeners.delete(listener); if (!listeners.size) clearInterval(timer); };
-}
-
-/** Terrain height (0..1) at x in [-1, 1]: bids on the left, asks on the right, valley at the mid price. */
-export function depthHeight(x: number) {
-	const side = x < 0 ? book.bids : book.asks;
-	const at = Math.abs(x) * (DEPTH - 1);
-	const i = Math.floor(at);
-	const t = at - i;
-	const level = (n: number) => side[Math.min(DEPTH - 1, Math.abs(n))];
-	const soft = (n: number) => (level(n - 1) + level(n) * 2 + level(n + 1)) / 4;
-	// Cubic B-spline across price levels, so the surface has no creases to catch the light.
-	const wall = (soft(i - 1) * (1 - t) ** 3 + soft(i) * (3 * t ** 3 - 6 * t * t + 4) + soft(i + 1) * (-3 * t ** 3 + 3 * t * t + 3 * t + 1) + soft(i + 2) * t ** 3) / 6;
-	const near = Math.min(1, Math.abs(x) * 5);
-	return (1 - Math.exp(-x * x * 9)) * 0.5 + (wall / 6400) * 0.66 * near * near * (3 - 2 * near);
 }

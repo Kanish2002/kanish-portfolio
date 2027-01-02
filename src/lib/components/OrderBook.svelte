@@ -51,7 +51,7 @@
 		</tbody>
 	</table>
 </div>
-<p class="note">One simulated market drives the chart, the book and the terrain above. Sample data, not a live exchange feed.</p>
+<p class="note">One simulated market drives the chart and the book. Sample data, not a live exchange feed.</p>
 
 <style>
 	.book { padding: clamp(1rem, 2.6vw, 2rem); display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 0 clamp(1.5rem, 4vw, 3.5rem); font-family: var(--mono); font-variant-numeric: tabular-nums; }

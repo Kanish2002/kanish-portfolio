@@ -1,78 +1,83 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { look, show, site } from '$lib/content';
-	import { live } from '$lib/market';
 	import { inview } from '$lib/inview';
-	import { scenes } from '$lib/scenes.svelte';
+	import { createRain, ledgesIn, type Ledge } from '$lib/rain';
+	import { anyLand, scenes } from '$lib/scenes.svelte';
 	import { forTouch } from '$lib/touch';
 	import Pause from './Pause.svelte';
 	import Socials from './Socials.svelte';
 
 	// The sandbox paints the land in bright colours, so the words over it get some shade.
 	const sandbox = show.terrain && look.land === 'sandbox';
-	const rain = sandbox && show.rain;
+	const rains = sandbox && show.rain;
 	let section: HTMLElement;
 	let canvas: HTMLCanvasElement;
+	let sky = $state<HTMLCanvasElement>();
+	let rain: ReturnType<typeof createRain> | undefined;
 	let ready = $state(false);
 	let still = $state(false);
 	let away = $state(false);
-	let words: HTMLElement;
 	let caption = $state(site.hero.caption);
-	let terrain = $state.raw<ReturnType<typeof import('$lib/three/terrain').createBookTerrain>>();
+	let terrain = $state.raw<ReturnType<typeof import('$lib/three/terrain').createOpeningLand>>();
 	// Land that stands still cannot be pressed, so only the first sentence is true there.
-	const hint = $derived(still || scenes.flat ? (/^.*?[.!?](?=\s|$)/.exec(caption)?.[0] ?? caption) : rain ? `${caption} Hold still and it rains.` : caption);
+	const hint = $derived(scenes.flat ? '' : still ? (/^.*?[.!?](?=\s|$)/.exec(caption)?.[0] ?? caption) : rains ? `${caption} Hold still and it rains.` : caption);
 
-	$effect(() => terrain?.setRunning(!scenes.paused));
+	$effect(() => {
+		terrain?.setRunning(!scenes.paused);
+		if (scenes.paused) rain?.stop();
+	});
 
 	onMount(() => {
 		if (!show.terrain) return;
 		caption = forTouch(caption);
 		let gone = false;
-		let rest = () => {};
 		still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		// Rain lands on the letters of the name, on the words and on the buttons. They only move when the page is resized.
+		let ledges: Ledge[] | undefined;
+		const resize = () => (ledges = undefined);
+		if (sky && !still) rain = createRain(sky, () => (ledges ??= ledgesIn(section, { letters: 'h1 b', lines: 'h1 span, .role, .place, .proof, .intro', boxes: '.button' })));
 		const scroll = () => {
 			if (still) return;
 			terrain?.setProgress(Math.min(1, Math.max(0, scrollY / (section.offsetHeight * 0.75))));
-			terrain?.hold(null);
+			rain?.rest(null);
 		};
 		const at = (event: PointerEvent) => {
 			const box = canvas.getBoundingClientRect();
 			return { x: ((event.clientX - box.left) / box.width) * 2 - 1, y: 1 - ((event.clientY - box.top) / box.height) * 2 };
 		};
-		const control = (event: PointerEvent) => Boolean((event.target as Element).closest('a, button'));
-		// A mouse left lying on the words or on a button is not asking for rain. A finger held down is, wherever it is.
-		const reading = (event: PointerEvent) => control(event) || (event.pointerType !== 'touch' && event.clientX < words.getBoundingClientRect().right);
+		// Hold still anywhere, over the words too, and it rains.
+		const rest = (event: PointerEvent) => { if (!scenes.paused) rain?.rest({ x: event.clientX, y: event.clientY }, event.pointerType === 'touch'); };
 		const move = (event: PointerEvent) => {
 			if (still) return;
 			terrain?.point(at(event));
-			terrain?.hold(reading(event) ? null : at(event), event.pointerType === 'touch');
+			rest(event);
 		};
 		const press = (event: PointerEvent) => {
-			if (still || control(event)) return;
+			if (still || (event.target as Element).closest('a, button')) return;
 			terrain?.ripple(at(event));
-			if (event.pointerType === 'touch') terrain?.hold(at(event), true);
+			if (event.pointerType === 'touch') rest(event);
 		};
-		const lift = (event: PointerEvent) => { if (event.pointerType === 'touch') terrain?.hold(null); };
-		const leave = () => { terrain?.point(null); terrain?.hold(null); };
+		const lift = (event: PointerEvent) => { if (event.pointerType === 'touch') rain?.rest(null); };
+		const leave = () => { terrain?.point(null); rain?.rest(null); };
 		// The text is already on the page; the 3D code loads after it.
-		import('$lib/three/terrain').then(({ createBookTerrain }) => {
+		import('$lib/three/terrain').then(({ createOpeningLand }) => {
 			if (gone) return;
-			terrain = createBookTerrain(canvas, { still, sandbox, water: show.water, rain });
+			terrain = createOpeningLand(canvas, { still, sandbox, water: show.water, rain: rains, seed: anyLand(), raining: () => rain?.amount ?? 0 });
 			ready = true;
-			// The land is drawn from the simulated market, so it keeps that running too.
-			if (!still) rest = live();
 			scroll();
 		}).catch((error) => {
 			scenes.flat = true;
 			console.info('3D hero unavailable, showing the plain version.', error);
 		});
 		addEventListener('scroll', scroll, { passive: true });
+		addEventListener('resize', resize);
 		section.addEventListener('pointermove', move, { passive: true });
 		section.addEventListener('pointerdown', press, { passive: true });
 		section.addEventListener('pointerup', lift);
 		section.addEventListener('pointerleave', leave);
 		section.addEventListener('pointercancel', leave);
-		return () => { gone = true; rest(); removeEventListener('scroll', scroll); terrain?.dispose(); };
+		return () => { gone = true; removeEventListener('scroll', scroll); removeEventListener('resize', resize); rain?.dispose(); terrain?.dispose(); };
 	});
 </script>
 
@@ -84,7 +89,7 @@
 		<p class="role">{site.hero.role}</p>
 		{#if site.hero.location}<p class="place">{site.hero.location}</p>{/if}
 		{#if show.proof && site.hero.proof}<p class="proof">{site.hero.proof}{#if show.results}{' '}<a href="#results">See results</a>{/if}</p>{/if}
-		<p class="intro" bind:this={words}>{site.hero.intro}</p>
+		<p class="intro">{site.hero.intro}</p>
 		<div class="actions">
 			{#if show.experience}<a class="button" href="#experience">Travel through my work</a>{/if}
 			<a class="button quiet" href="#contact">Get in touch</a>
@@ -95,10 +100,11 @@
 			<p>{hint}</p>
 			<div class="moves">
 				<Pause ready={ready && !still} />
-				{#if rain}<button type="button" class="control" class:ready={ready && !still} disabled={scenes.paused} onclick={() => terrain?.pour()}>Make it rain</button>{/if}
+				{#if rains}<button type="button" class="control" class:ready={ready && !still} disabled={scenes.paused} onclick={() => rain?.pour(6)}>Make it rain</button>{/if}
 			</div>
 		{/if}
 	</div>
+	{#if rains}<canvas class="sky" bind:this={sky} aria-hidden="true"></canvas>{/if}
 </section>
 
 <style>
@@ -106,10 +112,11 @@
 	section::after { content: ''; position: absolute; inset: auto 0 0; height: 14%; background: linear-gradient(transparent, rgb(var(--surface))); pointer-events: none; }
 	canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.1s ease; }
 	canvas.ready { opacity: 1; }
-	.sandbox :is(.role, .place, .proof, .intro, .caption p) { text-shadow: 0 0 0.5rem rgb(var(--surface)), 0 0 1.4rem rgb(var(--surface)); }
+	.sky { z-index: 2; opacity: 1; pointer-events: none; }
+	.sandbox :is(h1 span, .role, .place, .proof, .intro, .caption p) { text-shadow: 0 0 0.5rem rgb(var(--surface)), 0 0 1.4rem rgb(var(--surface)); }
 	.copy { position: relative; z-index: 1; padding-top: calc(var(--nav) + clamp(2rem, 9vh, 6rem)); pointer-events: none; }
 	.copy a { pointer-events: auto; }
-	.sandbox .copy::before { content: ''; position: absolute; z-index: -1; left: calc(var(--gutter) - 17rem); bottom: -5rem; width: 68rem; height: 31rem; background: radial-gradient(closest-side, rgb(var(--surface) / 0.64), rgb(var(--surface) / 0.54) 55%, transparent); }
+	.sandbox .copy::before { content: ''; position: absolute; z-index: -1; left: calc(var(--gutter) - 17rem); bottom: -4.5rem; width: 77rem; height: 34rem; background: radial-gradient(closest-side, rgb(var(--surface) / 0.72), rgb(var(--surface) / 0.64) 60%, transparent); }
 	/* On wide screens the same links are in the menu bar. */
 	.social { display: none; position: absolute; right: calc(var(--gutter) - 0.75rem); top: calc(var(--nav) + clamp(2rem, 9vh, 6rem) - 0.625rem); }
 	@media (max-width: 1000px) { .social { display: block; } }
@@ -129,11 +136,12 @@
 	.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.6rem; }
 	.caption { position: relative; z-index: 1; display: flex; align-items: end; gap: 1rem 2rem; padding-block: 2rem 1.75rem; padding-right: max(var(--gutter), 17rem); }
 	.caption p { max-width: 29rem; margin: 0; font-size: 0.9375rem; line-height: 1.5; }
+	.sandbox .caption::before { content: ''; position: absolute; z-index: -1; left: calc(var(--gutter) - 9rem); bottom: -3rem; width: 47rem; height: 13rem; background: radial-gradient(closest-side, rgb(var(--surface) / 0.72), rgb(var(--surface) / 0.56) 55%, transparent); pointer-events: none; }
 	.moves { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 	@media (max-width: 760px) {
 		h1 { font-size: 21vw; }
 		.sandbox .copy::before { left: -55%; bottom: 1.5rem; width: 210%; height: 30rem; }
-		.sandbox .caption::before { content: ''; position: absolute; z-index: -1; inset: -1rem 0 0; background: linear-gradient(transparent, rgb(var(--surface) / 0.66) 30%); }
+		.sandbox .caption::before { inset: -1rem 0 0; width: auto; height: auto; background: linear-gradient(transparent, rgb(var(--surface) / 0.66) 30%); }
 		.caption { flex-direction: column; align-items: start; padding-right: 7rem; }
 	}
 	/* Short phones: both buttons stay in the first view. */

@@ -3,13 +3,15 @@
 	import { experience, look, show, type Job } from '$lib/content';
 	import { period, tenure } from '$lib/tenure';
 	import { guide } from '$lib/guide.svelte';
-	import { scenes } from '$lib/scenes.svelte';
+	import { createRain } from '$lib/rain';
+	import { anyLand, scenes } from '$lib/scenes.svelte';
 	import { scrollToY } from '$lib/scroll';
 	import { shine } from '$lib/shine';
 	import type { Sign } from '$lib/three/terrain';
 
 	const jobs = experience.jobs;
 	const sandbox = look.land === 'sandbox';
+	const rains = sandbox && show.rain;
 	// Screens of scrolling per stop. Most of it is spent standing at a sign, reading.
 	const STRIDE = 1.15;
 	const next = (['results', 'systems', 'projects', 'research', 'skills', 'recognition'] as const).find((id) => show[id]) ?? 'contact';
@@ -18,6 +20,7 @@
 	let opening: HTMLElement;
 	let list: HTMLOListElement;
 	let canvas = $state<HTMLCanvasElement>();
+	let sky = $state<HTMLCanvasElement>();
 	let signs = $state<HTMLElement>();
 	// The script in app.html decides this before the first paint. Reduced motion, browsers without WebGL and visitors who
 	// ask for it get the plain list.
@@ -27,7 +30,8 @@
 	let dragging = $state(false);
 	// The page was built earlier, so the day is read again in the visitor's browser.
 	let today = $state(new Date());
-	let terrain: ReturnType<typeof import('$lib/three/terrain').createCareerTerrain> | undefined;
+	let terrain = $state.raw<ReturnType<typeof import('$lib/three/terrain').createCareerTerrain>>();
+	let rain: ReturnType<typeof createRain> | undefined;
 	let from = 0;
 	/** How much taller each sign is than the room for it. It slides up by that much while you stand there. */
 	let over = jobs.map(() => 0);
@@ -36,16 +40,22 @@
 	/** How far into the journey you stand at a sign; -1 is the start. */
 	const stop = (index: number) => over.slice(0, Math.max(0, index)).reduce((sum, extra) => sum + extra, (index + 1) * STRIDE * innerHeight);
 	const go = (index: number) => scrollToY(top(track) + stop(index), 1.6);
+	/** Hold still and it rains, as on the opening land. */
+	const rest = (event: PointerEvent) => { if (!scenes.paused) rain?.rest({ x: event.clientX, y: event.clientY }, event.pointerType === 'touch'); };
 	const drag = (event: PointerEvent) => {
 		const box = stage.getBoundingClientRect();
 		terrain?.glance(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2);
+		rest(event);
 		if (!dragging) return;
 		// Pull the land toward you, or push the marble sideways, to travel.
 		scrollToY(scrollY - (event.clientY - from) * 2.4);
 		from = event.clientY;
 	};
+	const release = () => { dragging = false; rain?.rest(null); };
 	const grab = (event: PointerEvent) => {
-		if (!immersive || event.pointerType === 'touch' || (event.target as Element).closest('a, button')) return;
+		if (!immersive || (event.target as Element).closest('a, button')) return;
+		rest(event);
+		if (event.pointerType === 'touch') return;
 		dragging = true;
 		from = event.clientY;
 		stage.setPointerCapture(event.pointerId);
@@ -69,13 +79,19 @@
 		stage.querySelector<HTMLElement>('.swap')?.focus({ preventScroll: true });
 	};
 
-	const travel = (canvas: HTMLCanvasElement, signs: HTMLElement) => {
+	const travel = (canvas: HTMLCanvasElement, sky: HTMLCanvasElement | undefined, signs: HTMLElement) => {
 		let gone = false;
 		let width = 0, height = 0, start = 0;
 		let tall: number[] = [];
 		let latest: Sign[] = [];
 		let drawn = false;
 		const slid = jobs.map(() => 0);
+		// Rain bounces off the top of the sign you stand at.
+		if (sky) rain = createRain(sky, () => {
+			if (active < 0) return [];
+			const { left, right, top } = signs.children[active].getBoundingClientRect(), corner = stage.getBoundingClientRect();
+			return [{ left: left - corner.left + 12, right: right - corner.left - 12, top: top - corner.top }];
+		});
 
 		const place = () => latest.forEach((sign, i) => {
 			const style = (signs.children[i] as HTMLElement).style;
@@ -91,6 +107,7 @@
 			const screen = innerHeight * STRIDE;
 			const box = track.getBoundingClientRect();
 			let along = -box.top;
+			rain?.rest(null);
 			// The land waits while a tall sign slides up, so that part of the scrolling is not travel.
 			over.forEach((extra, i) => {
 				slid[i] = Math.min(extra, Math.max(0, along - (i + 1) * screen));
@@ -134,7 +151,7 @@
 			try {
 				const { createCareerTerrain } = await import('$lib/three/terrain');
 				if (gone) return;
-				terrain = createCareerTerrain(canvas, jobs.length, (now) => { drawn = true; latest = now; place(); }, sandbox);
+				terrain = createCareerTerrain(canvas, jobs.length, (now) => { drawn = true; latest = now; place(); }, { sandbox, water: show.water, rain: rains, seed: anyLand(), raining: () => rain?.amount ?? 0 });
 				follow();
 			} catch (error) {
 				scenes.flat = true;
@@ -151,8 +168,9 @@
 			size.disconnect();
 			removeEventListener('scroll', follow);
 			removeEventListener('resize', measure);
+			rain?.dispose();
 			terrain?.dispose();
-			terrain = undefined;
+			rain = terrain = undefined;
 			opening.style.opacity = '';
 			for (const job of list.children) (job as HTMLElement).style.top = '';
 		};
@@ -166,8 +184,12 @@
 	});
 	$effect(() => {
 		if (!immersive || !canvas || !signs) return;
-		const on = canvas, board = signs;
-		return untrack(() => travel(on, board));
+		const on = canvas, above = sky, board = signs;
+		return untrack(() => travel(on, above, board));
+	});
+	$effect(() => {
+		terrain?.setRunning(!scenes.paused);
+		if (scenes.paused) rain?.stop();
 	});
 	$effect(() => {
 		// No 3D on this device after all.
@@ -204,7 +226,7 @@
 
 <section id="experience" class:sandbox style:--stride={STRIDE}>
 	<div class="track" bind:this={track} style:--stops={jobs.length * STRIDE + 1}>
-		<div class="stage" class:dragging class:roomy={!show.listView} bind:this={stage} role="presentation" onpointerdown={grab} onpointermove={drag} onpointerup={() => (dragging = false)} onpointercancel={() => (dragging = false)}>
+		<div class="stage" class:dragging class:roomy={!show.listView} bind:this={stage} role="presentation" onpointerdown={grab} onpointermove={drag} onpointerup={release} onpointercancel={release} onpointerleave={release}>
 			<div class="opening wrap" bind:this={opening}>
 				<h2>{experience.heading}</h2>
 				<p class="lede">{immersive ? experience.intro : 'Most recent first.'}</p>
@@ -212,6 +234,7 @@
 			</div>
 			{#if immersive}
 				<canvas bind:this={canvas} aria-hidden="true"></canvas>
+				{#if rains}<canvas class="sky" bind:this={sky} aria-hidden="true"></canvas>{/if}
 				<div class="signs" aria-hidden="true" bind:this={signs}>
 					{#each jobs as job (job.id)}<div>{@render card(job)}</div>{/each}
 				</div>
@@ -224,7 +247,10 @@
 						{/each}
 						<button type="button" aria-label="Next stop" disabled={active >= jobs.length - 1} onclick={() => go(active + 1)}><svg viewBox="0 0 20 20"><path d="M7.5 4l6 6-6 6" /></svg></button>
 					</div>
-					{#if show.listView}<a class="pill skip-on" href="#{next}" aria-label="Skip the journey">Skip</a>{/if}
+					<div class="more">
+						{#if show.listView}<a class="pill skip-on" href="#{next}" aria-label="Skip the journey">Skip</a>{/if}
+						{#if rains}<button type="button" class="pill wet" disabled={scenes.paused} onclick={() => rain?.pour(6)}>Make it rain</button>{/if}
+					</div>
 				</div>
 			{/if}
 		</div>
@@ -274,16 +300,19 @@
 		.track > ol > li { position: absolute; width: min(86vw, 40rem); scale: 0.4; transform-origin: 0 0; }
 	}
 	canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+	/* In front of the heading, behind the signs. */
+	.sky { z-index: 2; pointer-events: none; }
 	/* The padding is the room kept free for the menu and the buttons. */
 	.signs { position: absolute; z-index: 3; inset: 0; padding-block: 4.5rem 4.75rem; pointer-events: none; }
 	.signs > div { position: absolute; left: 50%; top: 0; width: min(92vw, 43rem); visibility: hidden; transform-origin: 50% 60%; will-change: transform, opacity; backface-visibility: hidden; }
 	.signs article { max-width: none; background: rgb(var(--surface-low) / 0.94); border-color: rgb(var(--accent) / 0.4); box-shadow: 0 30px 70px rgb(var(--shadow) / 0.45), 0 0 50px rgb(var(--accent) / 0.12); pointer-events: auto; }
 	.rail { position: absolute; z-index: 4; inset: auto 0 1.25rem; display: grid; grid-template-columns: 1fr auto 1fr; gap: 0.6rem; pointer-events: none; }
 	.pill { display: flex; align-items: center; min-height: 2.75rem; border-radius: 2rem; background: rgb(var(--surface) / 0.88); pointer-events: auto; }
-	.rail > .swap, .skip-on { padding: 0 1.1rem; border: 1px solid rgb(var(--outline-variant)); color: rgb(var(--primary)); font: inherit; font-size: 0.9375rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+	.rail > .swap, .more > * { padding: 0 1.1rem; border: 1px solid rgb(var(--outline-variant)); color: rgb(var(--primary)); font: inherit; font-size: 0.9375rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
 	.rail > .swap { justify-self: end; }
-	.skip-on { justify-self: start; }
-	.rail > .swap:hover, .skip-on:hover { border-color: rgb(var(--accent)); }
+	.more { display: flex; gap: 0.6rem; }
+	.rail > .swap:hover, .more > :hover { border-color: rgb(var(--accent)); }
+	.wet:disabled { opacity: 0.5; cursor: default; }
 	.travel { grid-column: 2; }
 	.travel button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; background: none; color: rgb(var(--primary)); cursor: pointer; }
 	.travel button:disabled { opacity: 0.3; cursor: default; }
@@ -307,8 +336,9 @@
 		.signs .impact { order: -1; }
 		.signs { padding-block: 7.25rem 5.5rem; }
 		.roomy .signs { padding-top: 4.5rem; }
-		.rail { display: contents; }
-		.rail > * { position: absolute; z-index: 4; }
+		.rail, .more { display: contents; }
+		.rail > :not(.more), .skip-on { position: absolute; z-index: 4; }
+		.wet { display: none; }
 		.rail > .swap { right: 4.6rem; }
 		.skip-on { right: 0.5rem; width: 3.75rem; justify-content: center; }
 		.rail > .swap, .skip-on { top: 4.4rem; min-height: 2.5rem; padding-inline: 0.9rem; }
